@@ -86,7 +86,9 @@ verification are unchanged. WhatsApp send and delivery status webhooks carry
 `data.estimatedProviderCost` (`amount`, `currency`, `category`), including for zero-cost
 deliveries, in place of `data.cost`; SMS webhooks keep `data.cost`. WhatsApp business
 account lists, integration search, and integration tool lists return `items` and
-`nextCursor`: pass `nextCursor` as `cursor` until it is `null`. Delete templates and projects with `templates.delete` and
+`nextCursor`: pass `nextCursor` as `cursor` until it is `null`.
+
+Delete templates and projects with `templates.delete` and
 `templates.deleteProject`, or `samva templates delete` and `samva templates projects delete`:
 removal is permanent, and a referenced template returns `TemplateInUseError` (409). Template
 reads and writes no longer report `isActive`. Scheduled sends, analytics, conversations, and
