@@ -44,7 +44,7 @@ packaging checks.
 
 ## SDK and CLI compatibility
 
-Use `samva@^0.51.0` and `@samva/cli@^0.45.0` with this repository's guidance.
+Use `samva@^0.54.0` and `@samva/cli@^0.47.1` with this repository's guidance.
 Samva is the email and WhatsApp API; the mailbox and transactional examples here
 use email explicitly. Shared template and message reads can return channels other
 than email, so inspect the channel before using email content.
@@ -82,7 +82,11 @@ rules and tighten a mailbox's, never its own. Approval and denial carry the obse
 
 Verify Samva webhooks with `verify` or `verifyRequest` from `samva/webhooks` and the endpoint
 signing secret. The RSA `v2` helpers left the webhooks package in 0.37; HMAC `v1` signing and
-verification are unchanged. Delete templates and projects with `templates.delete` and
+verification are unchanged. WhatsApp send and delivery status webhooks carry
+`data.estimatedProviderCost` (`amount`, `currency`, `category`), including for zero-cost
+deliveries, in place of `data.cost`; SMS webhooks keep `data.cost`. WhatsApp business
+account lists, integration search, and integration tool lists return `items` and
+`nextCursor`: pass `nextCursor` as `cursor` until it is `null`. Delete templates and projects with `templates.delete` and
 `templates.deleteProject`, or `samva templates delete` and `samva templates projects delete`:
 removal is permanent, and a referenced template returns `TemplateInUseError` (409). Template
 reads and writes no longer report `isActive`. Scheduled sends, analytics, conversations, and

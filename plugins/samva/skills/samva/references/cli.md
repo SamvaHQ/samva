@@ -171,7 +171,7 @@ Run these in the template project; they look in `templates/` and `emails/`.
 
 ```bash
 samva templates init --name "Order shipped"
-cd order-shipped && npm install   # or bun install; init does not install dependencies
+cd order-shipped && bun install --frozen-lockfile   # init does not install dependencies
 samva templates dev
 samva templates check --json
 samva templates render order-shipped --fixture no-tracking --locale de-DE --time-zone Europe/Berlin
@@ -347,7 +347,7 @@ to confirm in automation.
 
 `actions cancel <mailbox-id> <action-id>` and `actions retry` need a permitted person signed in with
 `samva login`; an API key is refused with `403`, so an automation cannot cancel or retry its own
-send. A send held by email onboarding review stays `queued` with `waitReason: "onboarding-review"`:
+send. A send waiting for Samva's review of the organization stays `queued` with `waitReason: "onboarding-review"` and goes out once the review approves it; do not resend it:
 `samva email doctor` and `samva email review status` report the review.
 
 To confirm a send landed, keep the receipt's `actionId` and poll `actions get <mailbox-id>

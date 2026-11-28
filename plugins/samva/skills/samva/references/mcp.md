@@ -115,8 +115,8 @@ where a tool needs one.
 | Quarantine | `mailbox_spam_held_list`                                                                                                |
 
 `mailbox_action_cancel` and `mailbox_action_retry` need a permitted person's OAuth connection; an
-API key or installation token is refused with `403`, though the tools are still listed. A send held
-by email onboarding review stays `queued` with `waitReason: "onboarding-review"`; read
+API key or installation token is refused with `403`, though the tools are still listed. A send waiting
+for Samva's review of the organization stays `queued` with `waitReason: "onboarding-review"` and goes out once the review approves it, so do not resend it; read
 `email_check_readiness` and `email_review_get_status`.
 
 `mailboxes_create` takes `address`, a full address on the hosted domain that `whoami_get` returns as
