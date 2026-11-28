@@ -432,7 +432,7 @@ teardown finishes, and a repeat call or read after that answers 404. Over REST: 
 ## Mailbox readiness
 
 An email endpoint's `sendingStatus` (`mailboxes.get`) is `pending`, `ready`, or `failed` and
-describes the address's setup. While the organization's email onboarding review is undecided, a send
+describes the address's setup. While Samva reviews the organization before its first email, a send
 from a `ready` address returns a receipt whose action stays `queued` with
 `waitReason: "onboarding-review"` and the review's next action in `problem.error.nextAction`; read
 `samva.email.getOnboardingReview()` for the detail. `mailboxes.cancelAction` and
