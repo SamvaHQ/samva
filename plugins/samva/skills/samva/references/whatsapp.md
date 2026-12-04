@@ -22,6 +22,7 @@ curl -X POST https://api.samva.dev/v1/messages \
   -H "Content-Type: application/json" \
   -d '{
     "channel": "whatsapp",
+    "from": "+16175550123",
     "to": [{ "phone": "+16175559876" }],
     "whatsapp": { "templateSlug": "order-update", "templateData": { "orderNumber": "ORD-12345" } }
   }'
@@ -31,10 +32,19 @@ Free-form text inside the window replaces the `whatsapp` object with `{ "text": 
 carries exactly one content key under `whatsapp`. In TypeScript, send the same body through
 `samva.raw.client.post({ url: "/v1/messages", body, responseStyle: "data", throwOnError: true })`.
 
-The CLI equivalent is `samva whatsapp send --to <E.164> --text "..."` or
-`--template <slug> --data '<json>'`. `samva whatsapp status` lists connected numbers with their
-verification, quality, and messaging limits; `samva whatsapp templates list` shows each template's
-Meta review status.
+Set `from` to a connected business number in E.164 format to send in its namespace.
+An organization-level key can pick any of its numbers. A namespace-scoped key gets a 404 if
+the number is outside its namespace. Named conversations, contacts, and templates in another
+namespace cause a validation error. Omit `from` to use the default for the send. Scheduled sends
+keep `from` and resolve it at dispatch.
+
+Use `samva whatsapp send --from +16175550123 --to +16175559876 --text "..."`, or use
+`--template <slug> --data '<json>'`. Add `--conversation <conv_…>` to reply in a
+conversation and use `--contact <contact_…>` in place of `--to` to address a contact.
+`samva whatsapp status` lists connected numbers with their verification, quality, and limits.
+`samva whatsapp templates list` shows each template's Meta review status.
+Hosted MCP exposes `messages_send_whatsapp` with `from`, `to`, `conversationId`,
+`whatsapp`, and optional `idempotencyKey`.
 
 A send can be refused before it reaches Meta: free-form content outside the window (validation
 error: use a template), a number still pending verification, a banned number or disabled account

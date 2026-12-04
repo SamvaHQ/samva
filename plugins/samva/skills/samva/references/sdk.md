@@ -164,9 +164,9 @@ module-scope `ManagedRuntime`.
 Use `samva/effect/errors` for error constructors such as `InternalError` and `MediaUploadError`.
 They are the same constructors the operations use; `Effect.catchTag` needs no constructor import.
 The focused entry avoids domain modules, though native imports still initialize shared schemas.
-Bundlers discard unused operation wrappers and their exclusive API groups: importing only
-`Email.send` retains Messages and Media, without email administration operations. A retained group
-still carries its schemas.
+Bundlers keep only the operations a program imports, with their endpoints and the schemas those
+reach: importing only `Email.send` keeps the message send and media upload endpoints it calls and no
+other operation.
 
 ## Send to a contact
 
