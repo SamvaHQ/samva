@@ -12,6 +12,13 @@ tools.
 An OAuth-capable client can connect with only the endpoint URL. For unattended agents, configure a
 production API key from the Samva dashboard.
 
+To work in several organizations over OAuth, add one named server entry per organization with the
+pinned URL `https://mcp.samva.dev/mcp/o/<org-slug>` (the slug in the organization's dashboard URL),
+for example `claude mcp add --transport http samva-acme https://mcp.samva.dev/mcp/o/acme`. Consent
+preselects that organization, and the entry acts only in it: a token for another organization is
+refused with `403`, so reconnect that entry over OAuth. Pinned entries take OAuth only; use the root
+URL for an API key.
+
 ```json
 {
   "mcpServers": {
@@ -109,10 +116,15 @@ where a tool needs one.
 | Mailboxes  | `mailboxes_list`, `mailboxes_create`                                                                                    |
 | Reading    | `mailbox_threads_list`, `mailbox_threads_search`, `mailbox_thread_get`, `mailbox_message_get`, `mailbox_attachment_get` |
 | Actions    | `mailbox_action_get`, `mailbox_action_cancel`, `mailbox_action_retry`                                                   |
-| Sending    | `mailbox_send`, `mailbox_reply`, `mailbox_forward`, `mailbox_draft_create`                                              |
+| Sending    | `mailbox_send`, `mailbox_reply`, `mailbox_forward`                                                                      |
 | Organizing | `mailbox_thread_update`, `mailbox_labels_list`, `mailbox_thread_add_labels`, `mailbox_thread_remove_labels`             |
 | Trash      | `mailbox_thread_delete`, `mailbox_trash_empty`                                                                          |
 | Quarantine | `mailbox_spam_held_list`                                                                                                |
+
+Pass a Samva Mail thread URL as `link` to `mailbox_thread_get`, `mailbox_message_get`, or
+`mailbox_reply`. If it belongs to another organization, use that organization's MCP connection.
+Set `draft: true` on `mailbox_reply` or `mailbox_send` to save an unsent draft and return its
+`url`. Open the email draft in Samva Mail as the person whose connection saved it.
 
 `mailbox_action_cancel` and `mailbox_action_retry` need a permitted person's OAuth connection; an
 API key or installation token is refused with `403`, though the tools are still listed. A send waiting
