@@ -83,6 +83,7 @@ it("skips automated email and starts a turn with the subject and body for custom
       pending.push(task);
     },
     params: {},
+    experimental: { subscriptions: { emit: unused } },
     requestIp: null,
     describe: unused,
     listSkillFiles: unused,
@@ -144,6 +145,7 @@ it("starts the turn from the full body when the webhook preview is capped", asyn
       pending.push(task);
     },
     params: {},
+    experimental: { subscriptions: { emit: unused } },
     requestIp: null,
     describe: unused,
     listSkillFiles: unused,
