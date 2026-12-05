@@ -1,6 +1,6 @@
 {
   "name": "@samva/chat-adapter",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Chat SDK adapter for Samva mailboxes.",
   "keywords": [
     "bot",

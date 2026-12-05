@@ -1,6 +1,6 @@
 {
   "name": "@samva/better-auth",
-  "version": "0.16.3",
+  "version": "0.16.4",
   "description": "Better Auth email callbacks powered by Samva.",
   "keywords": [
     "auth",
