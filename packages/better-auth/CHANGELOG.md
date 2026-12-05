@@ -1,3 +1,15 @@
+## @samva/better-auth@0.16.4
+
+### Requires `samva@^0.54.0`
+
+Every Samva integration package now supports `samva@^0.54.0` and no longer accepts 0.51. Install it next to the package:
+
+```sh
+npm install samva@^0.54.0
+```
+
+If you call the SDK yourself beside these packages, read the `samva` 0.52, 0.53 and 0.54 release notes. WhatsApp business account lists, integration search and integration tool lists page with `nextCursor` instead of page numbers or offsets. WhatsApp send and delivery status webhooks carry `data.estimatedProviderCost` (`amount`, `currency`, `category`) in place of `data.cost`; SMS webhooks keep `data.cost`.
+
 ## @samva/better-auth@0.16.3
 
 ### Requires `samva@^0.51.0`
