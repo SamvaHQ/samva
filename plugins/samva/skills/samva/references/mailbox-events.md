@@ -51,6 +51,8 @@ export default defineAgent({
 
 ## Approvals and held mail
 
-An agent can never approve a send, release or discard held mail, or change grants and keys. Sends
-that need a person return `approvalRequired`. See <https://samva.dev/docs/mailboxes/approvals>
+An agent cannot approve or deny a send or discard held malware without a person's approval. On an
+OAuth connection, a grant change or a key update or revocation it requests also becomes an approval
+request; key creation and rotation return a secret and must run directly through the API or
+dashboard. Sends that need a person return `approvalRequired`. See <https://samva.dev/docs/mailboxes/approvals>
 and <https://samva.dev/docs/mailboxes/spam>. Spam delivery sends metadata to subscribed webhooks and scoped stream credentials. Agents get the normal received event when a reader restores newly admitted mail.
