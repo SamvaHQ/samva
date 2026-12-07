@@ -95,7 +95,8 @@ Docs: <https://samva.dev/docs/mailboxes> and <https://samva.dev/docs/mailboxes/c
   wait for a different person. The action's `resolution` and the `mailbox.action.resolved` event
   say how the wait ended. Draft with `mailboxes.createDraft` when a send is not needed.
 - Only a person signed in (`samva login` or an OAuth connection) approves or denies an action and
-  releases or discards held mail. No API key or MCP tool can.
+  discards held malware. An MCP connection can request those calls, but a person resolves the
+  request; an API key is refused.
 - Approval and denial must carry the positive `decision.reviewRound` observed in `getAction` or
   `getNeedsYou`; CLI decisions require `--review-round`. A stale round returns `409`. Refresh and
   review the action before deciding its new round; never default or silently substitute a round.

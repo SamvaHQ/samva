@@ -506,8 +506,7 @@ Read the message to observe progress instead of creating another send.
 
 Template authoring supports email and WhatsApp: `samva templates suggest` and
 `samva templates from-brief` accept `--channel email|whatsapp`; the corresponding MCP tools
-accept `channel`. Read event schemas, WhatsApp binding paths and fixtures with
-`templates_event_inputs`. Link independently published templates with `templates_families_list`,
+accept `channel`. Link independently published templates with `templates_families_list`,
 `templates_families_get`, `templates_families_create`, `templates_families_create_from_template`,
 `templates_families_rename`, `templates_families_attach`, `templates_families_detach`, and
 `templates_families_delete`. CLI commands are `samva templates families list|get|create|attach|detach`;
