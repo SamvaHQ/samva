@@ -13,7 +13,7 @@
     "@ai-sdk/anthropic": "^4.0.102",
     "@samva/ai-sdk": "^0.2.0",
     "ai": "^7.0.170",
-    "samva": "^0.54.0"
+    "samva": "^0.58.0"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",

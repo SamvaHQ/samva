@@ -23,7 +23,7 @@ recipient. New outbound mail goes through `samva.mailboxes.send` from your own c
 bun add @samva/ai-sdk ai @ai-sdk/anthropic samva
 ```
 
-The example uses `ai@^7.0.170`, `@ai-sdk/anthropic@^4.0.102`, and `samva@^0.54.0`. Create a
+The example uses `ai@^7.0.170`, `@ai-sdk/anthropic@^4.0.102`, and `samva@^0.58.0`. Create a
 mailbox and a restricted key as shown in the [mailboxes cookbook](./mailboxes.md#create-a-mailbox-and-a-scoped-key),
 and give the agent only that key.
 
