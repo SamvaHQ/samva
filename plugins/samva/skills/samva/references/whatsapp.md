@@ -1,12 +1,13 @@
 # WhatsApp
 
 WhatsApp sends through the same `POST /v1/messages` call as email, with `channel: "whatsapp"`, and
-shares contacts, conversations, and delivery events. Meta sets two rules Samva enforces:
+shares contacts, conversations, and delivery events. WhatsApp sets two rules Samva enforces:
 
-- You send from a WhatsApp Business Account connected in the dashboard through Meta's signup.
+- You send from a WhatsApp number your organization connected in the dashboard through WhatsApp's
+  signup. Each number belongs to a WhatsApp account.
 - Free-form content (text, media, buttons, reactions) is allowed only inside the recipient's
   24-hour service window, which opens and refreshes when the customer messages you. Outside it,
-  including any first message, send a Meta-approved template. A template send does not open the
+  including any first message, send a WhatsApp-approved template. A template send does not open the
   window.
 
 WhatsApp needs a paid plan: on Free, connecting a number and every outbound message return `402`
@@ -32,7 +33,7 @@ Free-form text inside the window replaces the `whatsapp` object with `{ "text": 
 carries exactly one content key under `whatsapp`. In TypeScript, send the same body through
 `samva.raw.client.post({ url: "/v1/messages", body, responseStyle: "data", throwOnError: true })`.
 
-Set `from` to a connected business number in E.164 format to send in its namespace.
+Set `from` to a connected number in E.164 format to send in its namespace.
 An organization-level key can pick any of its numbers. A namespace-scoped key gets a 404 if
 the number is outside its namespace. Named conversations, contacts, and templates in another
 namespace cause a validation error. Omit `from` to use the default for the send. Scheduled sends
@@ -41,14 +42,16 @@ keep `from` and resolve it at dispatch.
 Use `samva whatsapp send --from +16175550123 --to +16175559876 --text "..."`, or use
 `--template <slug> --data '<json>'`. Add `--conversation <conv_…>` to reply in a
 conversation and use `--contact <contact_…>` in place of `--to` to address a contact.
-`samva whatsapp status` lists connected numbers with their verification, quality, and limits.
-`samva whatsapp templates list` shows each template's Meta review status.
+`samva whatsapp numbers list` lists connected numbers with their verification, quality, and limits,
+and `samva whatsapp numbers get <numberId>` reads one. `samva whatsapp accounts list` and
+`samva whatsapp accounts get <accountId>` read the accounts behind them.
+`samva whatsapp templates list` shows each template's WhatsApp review status.
 Hosted MCP exposes `messages_send_whatsapp` with `from`, `to`, `conversationId`,
 `whatsapp`, and optional `idempotencyKey`.
 
-A send can be refused before it reaches Meta: free-form content outside the window (validation
+A send can be refused before it reaches WhatsApp: free-form content outside the window (validation
 error: use a template), a number still pending verification, a banned number or disabled account
-(forbidden), a template with no Meta-approved registration (conflict), `templateData` that does not
+(forbidden), a template with no WhatsApp-approved registration (conflict), `templateData` that does not
 match the template's schema (validation error naming the fields), or a new-customer template past
 the messaging limit (rate limited, with `retryAfterSeconds`).
 
@@ -74,13 +77,14 @@ Each customer number becomes one thread, and every arrival publishes `mailbox.me
 A platform with a namespace per customer creates a setup link
 (`POST /v1/whatsapp/setup-links` with `namespaceId`, `samva whatsapp setup-links create`, or the
 `whatsapp_setup_links_create` MCP tool) and sends its URL to the customer. The customer connects
-their own number through Meta's signup on a Samva-hosted page, without a Samva account. The number
+their own number through WhatsApp's signup on a Samva-hosted page, without a Samva account. The number
 lands in the link's namespace and `whatsapp.number.connected` is delivered to your webhooks. A key
 confined to a namespace manages only that namespace's links.
 
 ## Docs
 
 - Overview and the service window: `https://samva.dev/docs/channels/whatsapp`
+- Accounts and numbers: `https://samva.dev/docs/channels/whatsapp/accounts-and-numbers`
 - Send a message: `https://samva.dev/docs/channels/whatsapp/send-a-message`
 - Templates: `https://samva.dev/docs/channels/whatsapp/templates`
 - Interactive and media messages: `https://samva.dev/docs/channels/whatsapp/interactive-and-media`
