@@ -1,3 +1,35 @@
+## @samva/email-sdk@0.17.4
+
+### Requires `samva@^0.59.0`
+
+Every Samva integration package now supports `samva@^0.59.0` and no longer accepts 0.58. Install it next to the package:
+
+```sh
+npm install samva@^0.59.0
+```
+
+If you call the SDK yourself beside these packages, read the `samva` 0.59 release notes. WhatsApp signup now runs through signup sessions, number operations are renamed, and WhatsApp webhooks carry `accountId` and `numberId`.
+
+### Requires `samva@^0.54.0`
+
+Every Samva integration package now supports `samva@^0.54.0` and no longer accepts 0.51. Install it next to the package:
+
+```sh
+npm install samva@^0.54.0
+```
+
+If you call the SDK yourself beside these packages, read the `samva` 0.52, 0.53 and 0.54 release notes. WhatsApp business account lists, integration search and integration tool lists page with `nextCursor` instead of page numbers or offsets. WhatsApp send and delivery status webhooks carry `data.estimatedProviderCost` (`amount`, `currency`, `category`) in place of `data.cost`; SMS webhooks keep `data.cost`.
+
+### Requires `samva@^0.58.0`
+
+Every Samva integration package now supports `samva@^0.58.0` and no longer accepts 0.54. Install it next to the package:
+
+```sh
+npm install samva@^0.58.0
+```
+
+If you call the SDK yourself beside these packages, read the `samva` 0.55 to 0.58 release notes. `integrations.remove` (`DELETE /v1/integrations/{id}`) now returns 202 with `status: "removing"` instead of `deleted: true`.
+
 ## @samva/email-sdk@0.17.3
 
 ### Requires `samva@^0.51.0`
