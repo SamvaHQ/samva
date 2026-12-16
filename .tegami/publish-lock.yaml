@@ -1,99 +1,94 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@samva/ai-sdk\":\n    type: patch\n  \"@samva/better-auth\":\n    type: patch\n  \"@samva/chat-adapter\":\n    type: patch\n  \"@samva/email-sdk\":\n    type: patch\n  \"@samva/eve\":\n    type: patch\n---\n\n## Requires `samva@^0.51.0`\n\nEvery Samva integration package now supports `samva@^0.51.0` and no longer accepts 0.50. Install it next to the package:\n\n```sh\nnpm install samva@^0.51.0\n```\n\nIf you call the SDK yourself beside these packages, read the `samva` 0.51 release notes. `email.enableReceiving` takes the domain id alone, scheduled-message, campaign and API key responses no longer carry a member's email, and every SDK request attempt now times out after 30 seconds unless you set `timeoutMs`.\n"
-    filename: 2026-11-24-sdk-0-51.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@samva/ai-sdk\":\n    type: minor\n  \"@samva/eve\":\n    type: minor\n---\n\n## Tool results are shaped for the model\n\nThe mailbox tools now return what an agent acts on instead of the raw API response, so the model reads fewer tokens and less untrusted markup.\n\n- `get_thread` returns `{ threadId, items, nextCursor }`. Each item has the message `id`, `channel`, `direction`, `occurredAt`, `from` (`address`, `name`), `to`, `text`, and `attachments` (`name`, `type`); email items add `subject` and `cc` when anyone was copied; WhatsApp and SMS items add `template` for an outbound template message and `contextMessageId` for the message they quote or react to. `text` is the reply without its quoted history when Samva could separate it. HTML bodies, headers, authentication results, campaign attribution and actor references are gone.\n- `search_threads` returns `{ items, nextCursor }` with each thread's `id`, `channel`, `subject`, `preview`, `from`, `messageCount`, `folder`, `lastActivityAt`, and `spam: { reason }` for a thread in Spam.\n- `reply_to_customer` returns `{ status, receipt }` where `receipt` keeps `actionId`, `state`, `messageId`, `threadId`, `waitReason`, `retryAt`, `reviewExpectedAt`, `executeUntil`, `skippedRecipients`, `problem` (`code`, `message`), and `decision` (`outcome`, `decider`, `reason`). Read the full action with `samva.mailboxes.getAction({ id, actionId })`.\n\nThe package exports the new result types: `SamvaReplyReceipt`, `SamvaThreadContent`, `SamvaThreadMessage`, `SamvaThreadList`, `SamvaThreadSummary`, `SamvaParticipant`, and `SamvaAttachment`. `@samva/eve` passes the same results to its model.\n"
-    filename: 2026-11-24-ai-sdk-model-results.md
+  - content: "---\npackages:\n  \"@samva/ai-sdk\":\n    type: patch\n  \"@samva/better-auth\":\n    type: patch\n  \"@samva/chat-adapter\":\n    type: patch\n  \"@samva/email-sdk\":\n    type: patch\n  \"@samva/eve\":\n    type: patch\n---\n\n## Requires `samva@^0.66.0`\n\nEvery Samva integration package now requires `samva@^0.66.0` and no longer accepts 0.51. Install it next to the package:\n\n```sh\nnpm install samva@^0.66.0\n```\n\nThe packages behave as before. If you call the SDK yourself beside them, these changes between 0.52 and 0.66 can need code updates; the `samva` release notes cover the rest:\n\n- WhatsApp business account lists, integration search, integration tool lists and `topics.list` return one page with `nextCursor` instead of page numbers, offsets or every item.\n- WhatsApp send and delivery status webhooks carry `data.estimatedProviderCost` (`amount`, `currency`, `billingMode`, `category`) in place of `data.cost`; SMS webhooks keep `data.cost`. The webhook decoder requires `billingMode` whenever `estimatedProviderCost` is present, so update saved fixtures.\n- WhatsApp accounts (`waacct_…`) and numbers (`wanum_…`) are read separately, and `whatsapp.number.*` webhooks carry `accountId` and `numberId`. `updateNumber`, `releaseNumber`, `setDefaultNumber`, `syncNumberStatus` and `disconnectNumber` replace the business-account number operations.\n- Connect a WhatsApp number through a signup session instead of `connectBusinessAccount`: `createSignupSession`, then `completeSignupSession`, which answers `202` with a `sessionId`; poll `getSignupSessionStatus` with that `sessionId`.\n- When WhatsApp refuses to create or publish a flow, the registration answers `422` `WhatsAppFlowRefusedError` with `providerCode` and `validationErrors` instead of `ValidationError`.\n- `integrations.remove` answers `202` with `status: \"removing\"` instead of `deleted: true`. The Shopify integration and its check-in recipe operations are gone.\n- `email.setDefaultSender` saves a shared default for a namespace whose setup is pending and returns `sendable: false`. Sends from that namespace fail with the retryable `SenderNotReadyError`, with `retryAfterSeconds`, until setup completes.\n"
+    filename: 2026-12-16-sdk-0-66.md
     v: 0.0.0
 core:packages:
   - changelogIds:
-      - 2026-11-24-sdk-0-51.md
-    id: npm:@samva/email-sdk
-    updated: true
-  - changelogIds:
-      - 2026-11-24-sdk-0-51.md
-    id: npm:@samva/chat-adapter
-    updated: true
-  - changelogIds:
-      - 2026-11-24-sdk-0-51.md
-    id: npm:@samva/better-auth
-    updated: true
-  - changelogIds:
-      - 2026-11-24-sdk-0-51.md
-      - 2026-11-24-ai-sdk-model-results.md
+      - 2026-12-16-sdk-0-66.md
     id: npm:@samva/eve
     updated: true
   - changelogIds:
-      - 2026-11-24-sdk-0-51.md
-      - 2026-11-24-ai-sdk-model-results.md
+      - 2026-12-16-sdk-0-66.md
+    id: npm:@samva/email-sdk
+    updated: true
+  - changelogIds:
+      - 2026-12-16-sdk-0-66.md
+    id: npm:@samva/chat-adapter
+    updated: true
+  - changelogIds:
+      - 2026-12-16-sdk-0-66.md
+    id: npm:@samva/better-auth
+    updated: true
+  - changelogIds:
+      - 2026-12-16-sdk-0-66.md
     id: npm:@samva/ai-sdk
     updated: true
-  - id: npm:mailbox-agent-openai-agents-samva
-    updated: false
-  - id: npm:mailbox-agent-claude-agent-sdk-samva
-    updated: false
-  - id: npm:mailbox-agent-langgraph-samva
-    updated: false
-  - id: npm:clerk-webhook-samva
-    updated: false
-  - id: npm:mailbox-agent-chat-sdk-samva
-    updated: false
-  - id: npm:sveltekit-transactional-samva
-    updated: false
-  - id: npm:mailbox-agent-eve-samva
-    updated: false
-  - id: npm:effect-sdk-example
-    updated: false
-  - id: npm:hono-cloudflare-workers-samva
-    updated: false
-  - id: npm:react-email-samva
-    updated: false
-  - id: npm:inbound-email-replies-samva
-    updated: false
-  - id: npm:tsx-template-samva
+  - id: npm:supabase-auth-hook-samva
     updated: false
   - id: npm:mailbox-agent-samva
     updated: false
-  - id: npm:supabase-auth-hook-samva
+  - id: npm:astro-email-samva
     updated: false
   - id: npm:mailbox-agent-ai-sdk-samva
     updated: false
-  - id: npm:tanstack-start-transactional-samva
+  - id: npm:inbound-email-replies-samva
     updated: false
-  - id: npm:astro-email-samva
-    updated: false
-  - id: npm:mailbox-agent-claude-samva
+  - id: npm:mailbox-agent-claude-agent-sdk-samva
     updated: false
   - id: npm:nextjs-transactional-samva
     updated: false
-  - id: npm:onboarding-agent-samva
-    updated: false
   - id: npm:better-auth-nextjs-samva
     updated: false
+  - id: npm:effect-sdk-example
+    updated: false
+  - id: npm:onboarding-agent-samva
+    updated: false
+  - id: npm:tanstack-start-transactional-samva
+    updated: false
+  - id: npm:react-email-samva
+    updated: false
+  - id: npm:mailbox-agent-chat-sdk-samva
+    updated: false
+  - id: npm:clerk-webhook-samva
+    updated: false
+  - id: npm:mailbox-agent-openai-agents-samva
+    updated: false
+  - id: npm:mailbox-agent-langgraph-samva
+    updated: false
+  - id: npm:sveltekit-transactional-samva
+    updated: false
+  - id: npm:mailbox-agent-claude-samva
+    updated: false
+  - id: npm:hono-cloudflare-workers-samva
+    updated: false
+  - id: npm:mailbox-agent-eve-samva
+    updated: false
+  - id: npm:tsx-template-samva
+    updated: false
 npm:packages:
+  - id: npm:@samva/eve
   - id: npm:@samva/email-sdk
   - id: npm:@samva/chat-adapter
   - id: npm:@samva/better-auth
-  - id: npm:@samva/eve
   - id: npm:@samva/ai-sdk
-  - id: npm:mailbox-agent-openai-agents-samva
-  - id: npm:mailbox-agent-claude-agent-sdk-samva
-  - id: npm:mailbox-agent-langgraph-samva
-  - id: npm:clerk-webhook-samva
-  - id: npm:mailbox-agent-chat-sdk-samva
-  - id: npm:sveltekit-transactional-samva
-  - id: npm:mailbox-agent-eve-samva
-  - id: npm:effect-sdk-example
-  - id: npm:hono-cloudflare-workers-samva
-  - id: npm:react-email-samva
-  - id: npm:inbound-email-replies-samva
-  - id: npm:tsx-template-samva
-  - id: npm:mailbox-agent-samva
   - id: npm:supabase-auth-hook-samva
-  - id: npm:mailbox-agent-ai-sdk-samva
-  - id: npm:tanstack-start-transactional-samva
+  - id: npm:mailbox-agent-samva
   - id: npm:astro-email-samva
-  - id: npm:mailbox-agent-claude-samva
+  - id: npm:mailbox-agent-ai-sdk-samva
+  - id: npm:inbound-email-replies-samva
+  - id: npm:mailbox-agent-claude-agent-sdk-samva
   - id: npm:nextjs-transactional-samva
-  - id: npm:onboarding-agent-samva
   - id: npm:better-auth-nextjs-samva
+  - id: npm:effect-sdk-example
+  - id: npm:onboarding-agent-samva
+  - id: npm:tanstack-start-transactional-samva
+  - id: npm:react-email-samva
+  - id: npm:mailbox-agent-chat-sdk-samva
+  - id: npm:clerk-webhook-samva
+  - id: npm:mailbox-agent-openai-agents-samva
+  - id: npm:mailbox-agent-langgraph-samva
+  - id: npm:sveltekit-transactional-samva
+  - id: npm:mailbox-agent-claude-samva
+  - id: npm:hono-cloudflare-workers-samva
+  - id: npm:mailbox-agent-eve-samva
+  - id: npm:tsx-template-samva
