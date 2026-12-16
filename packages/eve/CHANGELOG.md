@@ -1,3 +1,23 @@
+## @samva/eve@0.2.1
+
+### Requires `samva@^0.66.0`
+
+Every Samva integration package now requires `samva@^0.66.0` and no longer accepts 0.51. Install it next to the package:
+
+```sh
+npm install samva@^0.66.0
+```
+
+The packages behave as before. If you call the SDK yourself beside them, these changes between 0.52 and 0.66 can need code updates; the `samva` release notes cover the rest:
+
+- WhatsApp business account lists, integration search, integration tool lists and `topics.list` return one page with `nextCursor` instead of page numbers, offsets or every item.
+- WhatsApp send and delivery status webhooks carry `data.estimatedProviderCost` (`amount`, `currency`, `billingMode`, `category`) in place of `data.cost`; SMS webhooks keep `data.cost`. The webhook decoder requires `billingMode` whenever `estimatedProviderCost` is present, so update saved fixtures.
+- WhatsApp accounts (`waacct_…`) and numbers (`wanum_…`) are read separately, and `whatsapp.number.*` webhooks carry `accountId` and `numberId`. `updateNumber`, `releaseNumber`, `setDefaultNumber`, `syncNumberStatus` and `disconnectNumber` replace the business-account number operations.
+- Connect a WhatsApp number through a signup session instead of `connectBusinessAccount`: `createSignupSession`, then `completeSignupSession`, which answers `202` with a `sessionId`; poll `getSignupSessionStatus` with that `sessionId`.
+- When WhatsApp refuses to create or publish a flow, the registration answers `422` `WhatsAppFlowRefusedError` with `providerCode` and `validationErrors` instead of `ValidationError`.
+- `integrations.remove` answers `202` with `status: "removing"` instead of `deleted: true`. The Shopify integration and its check-in recipe operations are gone.
+- `email.setDefaultSender` saves a shared default for a namespace whose setup is pending and returns `sendable: false`. Sends from that namespace fail with the retryable `SenderNotReadyError`, with `retryAfterSeconds`, until setup completes.
+
 ## @samva/eve@0.2.0
 
 ### Requires `samva@^0.51.0`
