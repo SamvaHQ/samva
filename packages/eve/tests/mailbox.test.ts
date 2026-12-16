@@ -51,6 +51,8 @@ const ctx: ToolContext = {
   getToken: noRuntime,
   requireAuth: noRuntime,
   to: noRuntime,
+  // eve 1.16 requires emitData; spreading it keeps the fake valid for 1.0.0-rc.10.
+  ...{ emitData: noRuntime },
 };
 
 function tools() {
