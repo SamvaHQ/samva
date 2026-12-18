@@ -1,3 +1,17 @@
+## @samva/better-auth@0.16.5
+
+### Requires `samva@^0.68.0`
+
+Every Samva integration package now requires `samva@^0.68.0` and no longer accepts 0.66. `@samva/chat-adapter`, which `@samva/eve` uses, depends on `@samva/webhooks@^0.68.0`. Install the SDK next to the package:
+
+```sh
+npm install samva@^0.68.0
+```
+
+The packages behave as before. The SDK changes between 0.66 and 0.68 add fields and options; if you call the SDK yourself beside these packages, one behavior changed:
+
+- `mailboxes.listThreads` with `folder: "sent"` also returns threads outside Trash and Spam that hold a message the mailbox sent, such as a reply to an inbound conversation. Those threads still list under `folder: "inbox"`. Thread summaries carry `hasSentMessage`.
+
 ## @samva/better-auth@0.16.4
 
 ### Requires `samva@^0.66.0`
