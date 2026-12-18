@@ -19,8 +19,8 @@ bun run build
 bun run info
 ```
 
-The example uses `samva@^0.66.0` for `samva/agent`, `samva/agent/test`, and
-`contacts.mergeByConnection({ id, connection })`. It uses `@samva/cli@^0.53.0` for
+The example uses `samva@^0.68.0` for `samva/agent`, `samva/agent/test`, and
+`contacts.mergeByConnection({ id, connection })`. It uses `@samva/cli@^0.60.1` for
 `samva agents build` and `samva agents info`.
 
 Offline evals exercise declaration loading for lifecycle turns, contact scope, bounded tool grants,
