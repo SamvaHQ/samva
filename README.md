@@ -4,12 +4,12 @@ Packages, examples, cookbooks, and agent plugins for building on
 [Samva](https://samva.dev), email and WhatsApp for AI agents.
 
 Samva gives an agent its own email address and WhatsApp number. It sends and
-receives on both through one API, hosted MCP, or the CLI, gets every reply back
-threaded to its conversation, and works under rules that hold what a person
-should approve. Use this repository to send transactional email, connect auth
-email flows, work with templates, receive replies and delivery events as signed
-webhooks, and give an agent its own mailbox. Ask questions about the code on
-[DeepWiki](https://deepwiki.com/SamvaHQ/samva).
+receives on both through one API, hosted MCP, or the CLI, delivers inbound
+messages as signed webhooks or over an event stream, and works under rules that
+hold what a person should approve. Use this repository to send transactional
+email, connect auth email flows, work with templates, receive replies and
+delivery events as signed webhooks, and give an agent its own mailbox. Ask
+questions about the code on [DeepWiki](https://deepwiki.com/SamvaHQ/samva).
 
 ## Start here
 
@@ -25,40 +25,61 @@ Setup guides: [Claude Code](https://samva.dev/docs/integrations/claude-code),
 [Cursor](https://samva.dev/docs/integrations/cursor), and
 [opencode](https://samva.dev/docs/integrations/opencode).
 
-**From code.** Create a mailbox on a hosted address, which needs no DNS setup, and send from it:
+**From code.** Create a mailbox on your organization's hosted mail domain, which needs no DNS
+setup. Read the domain from `whoami`; it can differ from the organization slug. The address
+receives mail at once, and it can send once its `sendingStatus` is `ready`:
 
 ```ts
 import { createClient } from "samva";
 
 const samva = createClient({ apiKey: process.env.SAMVA_API_KEY! });
 
-const mailbox = await samva.mailboxes.create({
-  endpoint: { channel: "email", address: "support@acme.samva.email" },
+const { organization } = await samva.whoami.get();
+let mailbox = await samva.mailboxes.create({
+  endpoint: { channel: "email", address: `support@${organization.hostedMailDomain}` },
   name: "Support",
 });
 
-await samva.mailboxes.sendMessage({
-  id: mailbox.id,
-  to: ["customer@example.com"],
-  subject: "Your support request",
-  text: "We are looking into your request.",
-});
+while (mailbox.sendingStatus === "pending") {
+  await new Promise((resolve) => setTimeout(resolve, 5_000));
+  mailbox = await samva.mailboxes.get({ id: mailbox.id });
+}
+if (mailbox.sendingStatus !== "ready") throw new Error("Sending setup failed; contact support.");
+
+const receipt = await samva.mailboxes.sendMessage(
+  {
+    id: mailbox.id,
+    to: ["customer@example.com"],
+    subject: "Your support request",
+    text: "We are looking into your request.",
+  },
+  { idempotencyKey: "support-request-123" },
+);
+console.log(receipt.state, receipt.actionId);
 ```
+
+The receipt records the send; it does not confirm delivery. Its `state` shows whether the send
+waits for a person's approval, waits in the queue (a new organization's first sends wait on email
+onboarding review), or was accepted. See
+[mailbox approvals and receipts](https://samva.dev/docs/mailboxes/approvals) to follow it.
 
 **From a terminal.**
 
 ```sh
 npm install -g @samva/cli
 samva login
-samva org use <slug>   # `samva org list` shows your organizations
-samva mailboxes create --address support@acme.samva.email --name Support
+samva org use your-org-slug          # `samva org list` shows your organizations
+domain=$(samva org current --json | jq -r .data.organization.hostedMailDomain)
+samva mailboxes create --address "support@$domain" --name Support
+samva mailboxes get mbx_...          # each address's sending status
 samva mailboxes events mbx_...
 ```
 
-Replies come back as signed webhooks or over the mailbox event stream. The
-[`mailbox-agent`](./examples/mailbox-agent) example is a complete agent that follows that stream and
-replies in approval mode, and [Give an agent an inbox](https://samva.dev/docs/mailboxes) is the full
-tutorial. The free plan needs no card and includes one mailbox; WhatsApp is on paid plans.
+Answer an inbound message with `mailboxes.reply` and its `messageId`. Samva sets the recipients,
+subject, and threading headers. The [`mailbox-agent`](./examples/mailbox-agent) example is a
+complete agent that follows the event stream and replies in approval mode, and
+[Give an agent an inbox](https://samva.dev/docs/mailboxes) is the full tutorial. The free plan needs
+no card and includes one mailbox; WhatsApp is on paid plans.
 
 ## Structure
 
@@ -67,13 +88,27 @@ tutorial. The free plan needs no card and includes one mailbox; WhatsApp is on p
 - `cookbooks/*.md` — documentation-first, copy-pasteable recipes.
 - `plugins/*` — coding-agent plugins and public documentation.
 
-While Samva is 0.x, the maintained integrations support only the current SDK minor: 0.66. Workspace
-packages require `samva@^0.66.0` as a peer and test against `0.66.0`. Examples use
-`samva@^0.66.0`; copyable external import maps pin `samva@0.66.0`. Examples depend on the integration packages by published range, so a
+While Samva is 0.x, the maintained integrations support only the current SDK minor: 0.68. Workspace
+packages require `samva@^0.68.0` as a peer and test against `0.68.0`. Examples use
+`samva@^0.68.0`; copyable external import maps pin `samva@0.68.0`. Examples depend on the integration packages by published range, so a
 clone of one example installs from npm; inside this repository, Bun links the workspace copy while its
 version satisfies that range.
 
 ## Package integrations
+
+Agent frameworks:
+
+- [`@samva/ai-sdk`](./packages/ai-sdk) — AI SDK tools that reply to a mailbox's
+  email and WhatsApp messages through its approval rules, hand a message to a
+  person, and read or search its threads.
+- [`@samva/chat-adapter`](./packages/chat-adapter) — Chat SDK adapter that
+  receives email and WhatsApp through signed mailbox webhooks and posts replies
+  into the same thread.
+- [`@samva/eve`](./packages/eve) — Eve extension that mounts the mailbox tools
+  and customer-message instructions, plus an optional Chat SDK channel for signed
+  webhooks.
+
+Auth and email:
 
 - [`@samva/better-auth`](./packages/better-auth) — Better Auth email callbacks
   powered by Samva.

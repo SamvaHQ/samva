@@ -19,8 +19,8 @@ bun run build
 bun run info
 ```
 
-The example uses `samva@^0.66.0` for `samva/agent`, `samva/agent/test`, and
-`contacts.mergeByConnection({ id, connection })`. It uses `@samva/cli@^0.53.0` for
+The example uses `samva@^0.68.0` for `samva/agent`, `samva/agent/test`, and
+`contacts.mergeByConnection({ id, connection })`. It uses `@samva/cli@^0.60.1` for
 `samva agents build` and `samva agents info`.
 
 Offline evals exercise declaration loading for lifecycle turns, contact scope, bounded tool grants,
@@ -59,8 +59,9 @@ Create the hosted agent once, then publish this module as its next version:
 
 ```sh
 samva agents create "WhatsApp onboarding" --json
-samva agents publish <agent-id> --dir . --entry agent.ts --dry-run
-samva agents publish <agent-id> --dir . --entry agent.ts
+AGENT_ID=...   # the id from the create output
+samva agents publish "$AGENT_ID" --dir . --entry agent.ts --dry-run
+samva agents publish "$AGENT_ID" --dir . --entry agent.ts
 ```
 
 `--dry-run` builds and validates locally without calling the API. The manifest's `endpointIds`
