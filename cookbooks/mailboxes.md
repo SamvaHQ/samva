@@ -45,8 +45,10 @@ const samva = createClient({
   orgSlug: process.env.SAMVA_ORG_SLUG!,
 });
 
+// The hosted mail domain can differ from the organization slug, so read it.
+const { organization } = await samva.whoami.get();
 const mailbox = await samva.mailboxes.create({
-  endpoint: { channel: "email", address: "support@acme.samva.email" },
+  endpoint: { channel: "email", address: `support@${organization.hostedMailDomain}` },
   name: "Support",
 });
 

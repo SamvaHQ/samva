@@ -59,8 +59,9 @@ the module as its version:
 
 ```sh
 samva agents create "WhatsApp onboarding" --json
-samva agents publish <agent-id> --dir examples/onboarding-agent --entry agent.ts --dry-run
-samva agents publish <agent-id> --dir examples/onboarding-agent --entry agent.ts
+AGENT_ID=...   # the id from the create output
+samva agents publish "$AGENT_ID" --dir examples/onboarding-agent --entry agent.ts --dry-run
+samva agents publish "$AGENT_ID" --dir examples/onboarding-agent --entry agent.ts
 ```
 
 Before enabling it on a live WhatsApp endpoint, sign in through the connection link from a test

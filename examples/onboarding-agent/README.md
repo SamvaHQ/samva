@@ -59,8 +59,9 @@ Create the hosted agent once, then publish this module as its next version:
 
 ```sh
 samva agents create "WhatsApp onboarding" --json
-samva agents publish <agent-id> --dir . --entry agent.ts --dry-run
-samva agents publish <agent-id> --dir . --entry agent.ts
+AGENT_ID=...   # the id from the create output
+samva agents publish "$AGENT_ID" --dir . --entry agent.ts --dry-run
+samva agents publish "$AGENT_ID" --dir . --entry agent.ts
 ```
 
 `--dry-run` builds and validates locally without calling the API. The manifest's `endpointIds`
