@@ -1,7 +1,7 @@
 {
   "source": {
     "repository": "https://github.com/AryaLabsHQ/samva",
-    "commit": "0e255a5a76a5216e07fe4b270b76ccc1bb3027c0",
+    "commit": "a89edcf06990f9cbde256b9218a0c2749e6e2498",
     "path": "apps/web/content/agent-skills/samva"
   },
   "skill": {

@@ -44,7 +44,7 @@ packaging checks.
 
 ## SDK and CLI compatibility
 
-Use `samva@^0.69.0` and `@samva/cli@^0.60.1` with this repository's guidance.
+Use `samva@^0.69.0` and `@samva/cli@^0.60.2` with this repository's guidance.
 Samva is the email and WhatsApp API; the mailbox and transactional examples here
 use email explicitly. Shared template and message reads can return channels other
 than email, so inspect the channel before using email content.

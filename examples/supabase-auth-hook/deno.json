@@ -1,7 +1,8 @@
 {
   "compilerOptions": {
     "jsx": "react-jsx",
-    "jsxImportSource": "react"
+    "jsxImportSource": "react",
+    "types": ["npm:@types/react@19.3.0"]
   },
   "imports": {
     "react": "npm:react@19.3.1",
@@ -12,6 +13,6 @@
   },
   "tasks": {
     "serve": "supabase functions serve send-email --no-verify-jwt",
-    "typecheck": "deno check --node-modules-dir=none --no-lock --min-dep-age=0 supabase/functions/send-email/index.ts"
+    "typecheck": "DENO_NO_PACKAGE_JSON=1 deno check --node-modules-dir=none --no-lock --min-dep-age=0 supabase/functions/send-email/index.ts"
   }
 }
