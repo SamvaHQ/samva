@@ -13,6 +13,20 @@ For the adapter's behavior in depth, read the
 [package README](../../packages/chat-adapter/README.md) and the
 [Chat SDK guide](https://samva.dev/docs/mailboxes/chat-sdk).
 
+## Test a reply without an account
+
+Run these commands from the repository root. Bun links the local adapter, so build it first.
+
+```sh
+bun install
+bun run --filter @samva/chat-adapter build
+cd examples/mailbox-agent-chat-sdk
+bun run test
+```
+
+The tests sign a sample delivery, call the route and check that the reply is held for approval.
+They also check that a bad signature produces no reply. All Samva requests are mocked.
+
 ## Setup
 
 1. Create a mailbox-scoped API key with the approval rule
@@ -23,7 +37,7 @@ For the adapter's behavior in depth, read the
    [mailboxes cookbook](../../cookbooks/mailboxes.md).
 2. Create a webhook on the mailbox for `mailbox.message.received` that points at
    `<your URL>/api/samva`, and copy its signing secret.
-3. Copy `.env.example` to `.env.local` and fill it in.
+3. In `examples/mailbox-agent-chat-sdk`, copy `.env.example` to `.env.local` and fill it in.
 
 ## Environment
 
@@ -37,12 +51,9 @@ The bot reads them when the route loads, and a missing one fails with its name.
 
 ## Run it locally
 
-From the repository root:
+After building the adapter above, start the server from the example directory.
 
 ```sh
-bun install
-bun run build
-cd examples/mailbox-agent-chat-sdk
 bun run dev
 ```
 
@@ -50,16 +61,9 @@ Expose the server with a tunnel and point the mailbox webhook at `<tunnel URL>/a
 the mailbox an email, then approve or deny the held reply in the dashboard. The server logs
 `Reply held for approval` with the action id.
 
-## Checks
+## Check the app
 
-```sh
-bun run typecheck
-bun run test
-bun run build
-```
-
-The test signs a delivery with `@samva/webhooks`, stubs `fetch`, and calls the route's `POST`. It
-never contacts Samva.
+From the example directory, run `bun run typecheck` and `bun run build`.
 
 ## Deploy to Vercel
 

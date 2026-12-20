@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "SAMVA_API_KEY=samva_sk_test_build_placeholder BETTER_AUTH_SECRET=build-secret-at-least-32-characters BETTER_AUTH_URL=http://localhost:3000 next build --webpack",
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "typecheck": "tsgo --noEmit"
   },
   "dependencies": {

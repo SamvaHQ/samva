@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "SAMVA_API_KEY=samva_sk_test_build_placeholder SAMVA_MAILBOX_ID=mbx_build_placeholder SAMVA_WEBHOOK_SECRET=whsec_build_placeholder next build --webpack",
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "test": "vitest run",
     "typecheck": "tsgo --noEmit"
   },
