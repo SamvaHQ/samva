@@ -1,3 +1,16 @@
+## @samva/better-auth@0.17.0
+
+### Upgrade to `samva@^0.69.0`
+
+Install `samva@^0.69.0` alongside these integrations. The Chat SDK adapter also uses
+`@samva/webhooks@^0.69.0`. The mailbox tools still return one page and a cursor, and
+the chat adapter still checks every page when finding the latest inbound message.
+
+If you call a cursor-paged SDK operation directly, use `.page()` for one page.
+For example, `client.mailboxes.listThreads(input)` becomes
+`client.mailboxes.listThreads.page(input)`. Use `.items()` to iterate through
+all results or `.pages()` to process one page at a time.
+
 ## @samva/better-auth@0.16.5
 
 ### Requires `samva@^0.68.0`

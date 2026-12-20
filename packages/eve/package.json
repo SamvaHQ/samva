@@ -1,6 +1,6 @@
 {
   "name": "@samva/eve",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Eve extension for Samva mailbox agents.",
   "keywords": [
     "agent",

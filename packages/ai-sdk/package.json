@@ -1,6 +1,6 @@
 {
   "name": "@samva/ai-sdk",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "AI SDK tools for Samva mailboxes.",
   "keywords": [
     "agent",
