@@ -119,7 +119,7 @@ if (reply.channel !== "email" || reply.isAutoReply) {
 
 const [conversation, messages] = await Promise.all([
   samva.conversations.getById({ id: reply.conversationId }),
-  samva.conversations.listMessages({ id: reply.conversationId }),
+  samva.conversations.listMessages.page({ id: reply.conversationId }),
 ]);
 
 const sent = await samva.email.send(

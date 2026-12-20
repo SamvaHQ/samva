@@ -28,7 +28,7 @@ const readConversation = async (samva: SamvaClient, conversationId: string) => {
   try {
     const [conversation, messages] = await Promise.all([
       samva.conversations.getById({ id: conversationId }),
-      samva.conversations.listMessages({ id: conversationId }),
+      samva.conversations.listMessages.page({ id: conversationId }),
     ]);
     return { ok: true as const, conversation, messages };
   } catch (error) {
@@ -64,18 +64,18 @@ export async function configureInboundEmail(
   // colliding with the organization's unique endpoint name. Reconcile its full
   // configuration, because a rerun with a new URL or subscription must not keep
   // delivering inbound mail to a stale receiver.
-  let existing: { readonly id: string; readonly name: string } | undefined;
-  let cursor: string | undefined;
-  do {
-    const page = await samva.webhooks.list({ cursor });
-    existing = page.items.find((endpoint) => endpoint.name === ENDPOINT_NAME);
-    cursor = page.nextCursor ?? undefined;
-  } while (!existing && cursor);
+  let existingId: string | undefined;
+  for await (const endpoint of samva.webhooks.list.items()) {
+    if (endpoint.name === ENDPOINT_NAME) {
+      existingId = endpoint.id;
+      break;
+    }
+  }
 
-  const endpoint = existing
+  const endpoint = existingId
     ? {
         endpoint: await samva.webhooks.update({
-          id: existing.id,
+          id: existingId,
           url: input.webhookUrl,
           eventTypes: ["message.received"],
           channels: ["email"],

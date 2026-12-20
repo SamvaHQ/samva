@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@opencoredev/email-sdk": "^3.0.1",
-    "@samva/email-sdk": "^0.17.1",
-    "samva": "^0.68.0"
+    "@samva/email-sdk": "^0.18.0",
+    "samva": "^0.69.0"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4"

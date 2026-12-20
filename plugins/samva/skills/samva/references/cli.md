@@ -321,7 +321,7 @@ samva mailboxes threads mbx_... --unread --json          # thread ids: thread_..
 samva mailboxes list-thread-messages mbx_... thread_... --json   # message ids: msg_...
 samva mailboxes threads delete mbx_... thread_... --yes
 samva mailboxes trash empty mbx_... --yes
-samva mailboxes read 'https://samva.dev/mail/acme/mbx_...?thread=thread_...'   # a Samva Mail link
+samva mailboxes read 'https://mail.samva.dev/acme/mbx_...?thread=thread_...'   # a Samva Mail link
 samva mailboxes read mbx_... thread_... --json --all
 samva mailboxes read mbx_... msg_... --web
 samva mailboxes reply mbx_... msg_... --text "Thanks." --idempotency-key reply-123

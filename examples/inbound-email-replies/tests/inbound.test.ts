@@ -223,12 +223,13 @@ test("reuses and reconciles an endpoint from a partial run instead of creating a
   });
 });
 
-test("finds an existing endpoint on a later page of the list", async () => {
+test("stops paging as soon as it finds the existing endpoint", async () => {
   const { samva, requests } = createHarness({
     pageSize: 1,
     existingEndpoints: [
       { id: "webhook_other", name: "Billing" },
       { id: "webhook_existing", name: "Inbound replies" },
+      { id: "webhook_later", name: "Orders" },
     ],
   });
 

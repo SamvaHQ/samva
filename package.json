@@ -41,6 +41,13 @@
     "turbo": "^2.11.10",
     "vitest": "^5.1.0"
   },
+  "overrides": {
+    "@samva/ai-sdk": "workspace:*",
+    "@samva/better-auth": "workspace:*",
+    "@samva/chat-adapter": "workspace:*",
+    "@samva/email-sdk": "workspace:*",
+    "@samva/eve": "workspace:*"
+  },
   "engines": {
     "bun": ">=1.4.4",
     "node": ">=24.10.0"

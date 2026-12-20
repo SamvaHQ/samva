@@ -236,7 +236,7 @@ await samva.mailboxes.createEndpoint({
 // Follow `nextCursor` on the thread list and on each thread's messages.
 let threadCursor: string | undefined;
 do {
-  const threads = await samva.mailboxes.listThreads({
+  const threads = await samva.mailboxes.listThreads.page({
     id: mailbox.id,
     unread: true,
     limit: 20,
@@ -251,7 +251,7 @@ do {
     let latest: { id: string } | undefined;
     let cursor: string | undefined;
     do {
-      const messages = await samva.mailboxes.listThreadMessages({
+      const messages = await samva.mailboxes.listThreadMessages.page({
         id: mailbox.id,
         threadId,
         cursor,
@@ -276,7 +276,7 @@ do {
 `sendMessage` takes plain address strings and sends from the mailbox's default email endpoint; it has
 no `from` or template fields. A thread's folder is set when it is created: inbound mail starts in
 `inbox` and a thread you start with a send starts in `sent`. It does not move when replies arrive,
-so `listThreads({ folder: "inbox" })` omits a thread you started. Omit `folder` and pass
+so `listThreads.page({ folder: "inbox" })` omits a thread you started. Omit `folder` and pass
 `unread: true` to find replies; `folder` takes `inbox`, `assigned`, `pending`, `sent`, `archived`,
 `trash`, or `spam`.
 
@@ -359,8 +359,8 @@ A decided action carries `resolution`: `outcome` (`approved`, `denied`, or `canc
 resolving `actor`, `resolvedAt`, and the denial `reason`. It is `null` while the action waits. The
 `mailbox.action.resolved` event carries the same object when a held send ends.
 
-List readable Spam with `listThreads({ id, folder: "spam" })`. Use `updateThread` with
-`folder: "inbox"` to mark a thread Not spam. `listSpamHeld({ id })` returns held malware metadata
+List readable Spam with `listThreads.page({ id, folder: "spam" })`. Use `updateThread` with
+`folder: "inbox"` to mark a thread Not spam. `listSpamHeld.page({ id })` returns held malware metadata
 under `spam.read`. A signed-in person with `spam.discard` can call `discardSpamHeld`.
 
 `mailboxes.events` is an async iterable over the `mailbox.*` events for a program without a public
