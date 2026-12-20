@@ -98,7 +98,7 @@ const threadPage = {
       lastActivityAt: "2026-10-10T12:00:00.000Z",
     },
   ],
-  nextCursor: null,
+  nextCursor: "more-unread",
 };
 
 /**
@@ -239,7 +239,7 @@ test("skips a WhatsApp reply when the service window has closed", async () => {
   assert.deepEqual(saved, ["cursor-evt_1"]);
 });
 
-test("restarts without a cursor after CursorExpiredError", async () => {
+test("samples one page of unread threads and restarts without the expired cursor", async () => {
   const { client, connects, replies, threadQueries } = createHarness([
     failing("CursorExpiredError"),
     of(received("evt_9")),
@@ -255,7 +255,7 @@ test("restarts without a cursor after CursorExpiredError", async () => {
   assert.equal(threadQueries.length, 1);
   assert.deepEqual(Object.fromEntries(threadQueries[0] ?? []), { unread: "true", limit: "20" });
   assert.equal(current(), "cursor-evt_9");
-  assert.ok(lines.some((line) => line.startsWith("cursor expired: 1 unread")));
+  assert.ok(lines.some((line) => line.includes("Review at least 1 unread thread.")));
 });
 
 test("rethrows other stream errors", async () => {

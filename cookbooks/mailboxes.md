@@ -21,7 +21,7 @@ The tests use fakes, so the whole flow runs without an account. Full reference:
 bun add samva
 ```
 
-These examples use `samva@^0.68.0`. Agent module helpers are part of the SDK at `samva/agent`
+These examples use `samva@^0.69.0`. Agent module helpers are part of the SDK at `samva/agent`
 and `samva/agent/test`, which need `effect` at runtime. To add an agent module to an existing
 project, install it too (`samva agents init` adds it for a new one):
 
@@ -174,7 +174,10 @@ const person = createClient({
   orgSlug: process.env.SAMVA_ORG_SLUG!,
 });
 
-const waiting = await person.mailboxes.listActions({ id: mailbox.id, state: "approvalRequired" });
+const waiting = await person.mailboxes.listActions.page({
+  id: mailbox.id,
+  state: "approvalRequired",
+});
 const held = waiting.items[0];
 if (!held?.decision) throw new Error("No held decision to review");
 await person.mailboxes.approveAction({

@@ -19,7 +19,7 @@ bun run build
 bun run info
 ```
 
-The example uses `samva@^0.68.0` for `samva/agent`, `samva/agent/test`, and
+The example uses `samva@^0.69.0` for `samva/agent`, `samva/agent/test`, and
 `contacts.mergeByConnection({ id, connection })`. It uses `@samva/cli@^0.60.1` for
 `samva agents build` and `samva agents info`.
 

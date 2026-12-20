@@ -6,7 +6,7 @@ Read mail with `samva.mailboxes` and `samva mailboxes`; the [sdk](sdk.md), [cli]
 ## React to mailbox events with code
 
 Run code on a mailbox event with an agent's `events` handlers; docs:
-<https://samva.dev/docs/agents#event-handlers>. `samva/agent` needs `effect` at runtime:
+<https://samva.dev/docs/agents/code#event-handlers>. `samva/agent` needs `effect` at runtime:
 `samva agents init` adds it, and an existing project installs it with `bun add samva effect`.
 
 ```typescript

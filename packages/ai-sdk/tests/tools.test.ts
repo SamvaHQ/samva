@@ -109,8 +109,8 @@ it("leaves the event for a person before a competing reply", async () => {
 });
 
 type Mailboxes = SamvaClient["mailboxes"];
-type ThreadMessage = Awaited<ReturnType<Mailboxes["getThreadContent"]>>["items"][number];
-type ThreadSummary = Awaited<ReturnType<Mailboxes["listThreads"]>>["items"][number];
+type ThreadMessage = Awaited<ReturnType<Mailboxes["getThreadContent"]["page"]>>["items"][number];
+type ThreadSummary = Awaited<ReturnType<Mailboxes["listThreads"]["page"]>>["items"][number];
 
 const sentBy = { kind: "apiKey", id: "key_1" } as const;
 const emailMessage: Extract<ThreadMessage, { channel: "email" }> = {
@@ -189,8 +189,8 @@ const threadSummary: ThreadSummary = {
 it("scopes thread reads and search to the inbound mailbox", async () => {
   const client = createClient({ apiKey: "test" });
   const page = { items: [], nextCursor: "next" };
-  const getThread = vi.spyOn(client.mailboxes, "getThreadContent").mockResolvedValue(page);
-  const search = vi.spyOn(client.mailboxes, "listThreads").mockResolvedValue(page);
+  const getThread = vi.spyOn(client.mailboxes.getThreadContent, "page").mockResolvedValue(page);
+  const search = vi.spyOn(client.mailboxes.listThreads, "page").mockResolvedValue(page);
   const tools = samvaTools({ client, message, eventId: "evt" });
 
   await expect(tools.get_thread.execute({ threadId: "thread", limit: 10 }, call)).resolves.toEqual({
@@ -212,7 +212,7 @@ it("scopes thread reads and search to the inbound mailbox", async () => {
 
 it("gives the model each message's id, sender, and own words, not the raw thread", async () => {
   const client = createClient({ apiKey: "test" });
-  vi.spyOn(client.mailboxes, "getThreadContent").mockResolvedValue({
+  vi.spyOn(client.mailboxes.getThreadContent, "page").mockResolvedValue({
     items: [emailMessage, chatMessage],
     nextCursor: null,
   });
@@ -268,7 +268,7 @@ it("gives the model each message's id, sender, and own words, not the raw thread
 it("falls back to the full text and a chat summary when nothing shorter exists", async () => {
   const client = createClient({ apiKey: "test" });
   const { replyText: _, ...withoutReply } = emailMessage;
-  vi.spyOn(client.mailboxes, "getThreadContent").mockResolvedValue({
+  vi.spyOn(client.mailboxes.getThreadContent, "page").mockResolvedValue({
     items: [
       withoutReply,
       { ...emailMessage, replyText: "" },
@@ -292,7 +292,7 @@ it("falls back to the full text and a chat summary when nothing shorter exists",
 it("gives the model a short row per thread with a cursor to page", async () => {
   const client = createClient({ apiKey: "test" });
   const { spam: _, ...notSpam } = threadSummary;
-  vi.spyOn(client.mailboxes, "listThreads").mockResolvedValue({
+  vi.spyOn(client.mailboxes.listThreads, "page").mockResolvedValue({
     items: [threadSummary, { ...notSpam, id: "thread_2", from: null }],
     nextCursor: "next",
   });

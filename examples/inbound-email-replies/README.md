@@ -51,7 +51,7 @@ spam, malware, or failed authentication), the handler returns
 forged or malicious message never draws a reply.
 
 A conversation the handler cannot read sends no reply. When `conversations.getById`
-or `conversations.listMessages` throws, `handleInboundReply` returns
+or `conversations.listMessages.page` throws, `handleInboundReply` returns
 `{ accepted: false, reason }` and sends nothing:
 
 - `ResourceNotFoundError` → `"not-found"`

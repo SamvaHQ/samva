@@ -40,7 +40,7 @@ export interface SamvaAdapterOptions {
 type Mailboxes = SamvaClient["mailboxes"];
 export type SamvaSendReceipt = Awaited<ReturnType<Mailboxes["reply"]>>;
 type MailboxMessage = Awaited<ReturnType<Mailboxes["getMessage"]>>;
-type MessageSummary = Awaited<ReturnType<Mailboxes["listThreadMessages"]>>["items"][number];
+type MessageSummary = Awaited<ReturnType<Mailboxes["listThreadMessages"]["page"]>>["items"][number];
 type Received = Extract<SamvaWebhookEvent, { type: "mailbox.message.received" }>;
 
 export interface SamvaInboundEvent {
@@ -352,7 +352,7 @@ export class SamvaAdapter implements Adapter<ThreadTarget, SamvaRawMessage> {
     }
     const mailboxThread = { id: this.mailboxId, ...target };
     if (options.direction === "forward") {
-      const page = await this.client.mailboxes.getThreadContent({
+      const page = await this.client.mailboxes.getThreadContent.page({
         ...mailboxThread,
         limit,
         cursor: options.cursor,
@@ -393,25 +393,18 @@ export class SamvaAdapter implements Adapter<ThreadTarget, SamvaRawMessage> {
     // pages fetch bodies for the requested window without rereading the thread.
     const ids: string[] = [];
     for await (const page of this.messagePages(threadId)) {
-      for (const message of page) ids.push(message.id);
+      for (const message of page.items) ids.push(message.id);
     }
     await state?.set(key, ids, 30_000);
     return ids;
   }
 
-  private async *messagePages(threadId: string): AsyncGenerator<MessageSummary[]> {
-    let cursor: string | undefined;
-    do {
-      // oxlint-disable-next-line no-await-in-loop -- The next request needs this page's cursor.
-      const page = await this.client.mailboxes.listThreadMessages({
-        id: this.mailboxId,
-        threadId,
-        cursor,
-        limit: 100,
-      });
-      yield page.items;
-      cursor = page.nextCursor ?? undefined;
-    } while (cursor !== undefined);
+  private messagePages(threadId: string) {
+    return this.client.mailboxes.listThreadMessages.pages({
+      id: this.mailboxId,
+      threadId,
+      limit: 100,
+    });
   }
 
   async postMessage(
@@ -456,7 +449,7 @@ export class SamvaAdapter implements Adapter<ThreadTarget, SamvaRawMessage> {
     }
     let latest: MessageSummary | undefined;
     for await (const page of this.messagePages(target.threadId)) {
-      latest = page.findLast((item) => item.direction === "inbound") ?? latest;
+      latest = page.items.findLast((item) => item.direction === "inbound") ?? latest;
     }
     if (!latest) throw new Error("Samva thread has no inbound message to reply to.");
     const digest = sha256(text);

@@ -96,12 +96,15 @@ export const runMailboxAgent = async (
         throw error;
       }
       // The retained window passed. Read current state, then start without a cursor.
-      const unread = await client.mailboxes.listThreads({
+      const unread = await client.mailboxes.listThreads.page({
         id: options.mailboxId,
         unread: true,
         limit: 20,
       });
-      log(`cursor expired: ${unread.items.length} unread threads need review; restarting`);
+      const count =
+        unread.nextCursor === null ? unread.items.length : `at least ${unread.items.length}`;
+      const noun = unread.items.length === 1 ? "thread" : "threads";
+      log(`Cursor expired. Review ${count} unread ${noun}. Restarting from current state.`);
       await options.store.clear();
       cursor = undefined;
     }

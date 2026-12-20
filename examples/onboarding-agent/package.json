@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "effect": "^4.1.4",
-    "samva": "^0.68.0"
+    "samva": "^0.69.0"
   },
   "devDependencies": {
     "@samva/cli": "^0.60.1",
