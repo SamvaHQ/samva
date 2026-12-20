@@ -16,6 +16,33 @@
     "test": {
       "dependsOn": ["build", "^test"],
       "outputs": ["coverage/**"]
+    },
+    "better-auth-nextjs-samva#build": {
+      "dependsOn": ["^build", "@samva/better-auth#build"],
+      "outputs": [".next/**"]
+    },
+    "better-auth-nextjs-samva#typecheck": {
+      "dependsOn": ["^build", "^typecheck", "@samva/better-auth#build"]
+    },
+    "@samva-examples/email-sdk#build": {
+      "dependsOn": ["^build", "@samva/email-sdk#build"],
+      "outputs": ["dist/**"]
+    },
+    "@samva-examples/email-sdk#typecheck": {
+      "dependsOn": ["^build", "^typecheck", "@samva/email-sdk#build"]
+    },
+    "mailbox-agent-ai-sdk-samva#typecheck": {
+      "dependsOn": ["^build", "^typecheck", "@samva/ai-sdk#build"]
+    },
+    "mailbox-agent-chat-sdk-samva#build": {
+      "dependsOn": ["^build", "@samva/chat-adapter#build"],
+      "outputs": [".next/**"]
+    },
+    "mailbox-agent-chat-sdk-samva#typecheck": {
+      "dependsOn": ["^build", "^typecheck", "@samva/chat-adapter#build"]
+    },
+    "mailbox-agent-eve-samva#typecheck": {
+      "dependsOn": ["^build", "^typecheck", "@samva/eve#build"]
     }
   }
 }
