@@ -11,7 +11,7 @@ if (!apiKey) {
 export const auth = betterAuth(
   withSamva(
     {
-      database: memoryAdapter({}),
+      database: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
       emailAndPassword: {
         enabled: true,
       },

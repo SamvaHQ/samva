@@ -12,7 +12,7 @@ mailbox's rules hold each reply until a person approves it.
   and `leave_for_person` act on the message, and `get_thread` and `search_threads` read the same
   mailbox. They close over the event, so the model supplies only the reply text, the reason, or
   search criteria. It cannot choose the recipient, channel, or thread. The adapter only answers an
-  inbound message and has no send tool; new outbound mail goes through `samva.mailboxes.send` from
+  inbound message and has no send tool; new outbound mail goes through `samva.mailboxes.sendMessage` from
   your own code.
 - `src/prompt.ts` holds the system prompt and the user turn.
 
