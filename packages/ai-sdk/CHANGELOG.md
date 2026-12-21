@@ -1,3 +1,9 @@
+## @samva/ai-sdk@0.3.1
+
+### Correct the outbound mailbox method
+
+The README now points to `samva.mailboxes.sendMessage` for starting a conversation from application code. The agent's reply tool stays bound to the incoming message.
+
 ## @samva/ai-sdk@0.3.0
 
 ### Upgrade to `samva@^0.69.0`
