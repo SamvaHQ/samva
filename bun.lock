@@ -365,7 +365,7 @@
     },
     "packages/ai-sdk": {
       "name": "@samva/ai-sdk",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": {
         "zod": "^4.0.0",
       },

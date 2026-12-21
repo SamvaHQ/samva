@@ -1,94 +1,86 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@samva/ai-sdk\":\n    type: minor\n  \"@samva/better-auth\":\n    type: minor\n  \"@samva/chat-adapter\":\n    type: minor\n  \"@samva/email-sdk\":\n    type: minor\n  \"@samva/eve\":\n    type: minor\n---\n\n## Upgrade to `samva@^0.69.0`\n\nInstall `samva@^0.69.0` alongside these integrations. The Chat SDK adapter also uses\n`@samva/webhooks@^0.69.0`. The mailbox tools still return one page and a cursor, and\nthe chat adapter still checks every page when finding the latest inbound message.\n\nIf you call a cursor-paged SDK operation directly, use `.page()` for one page.\nFor example, `client.mailboxes.listThreads(input)` becomes\n`client.mailboxes.listThreads.page(input)`. Use `.items()` to iterate through\nall results or `.pages()` to process one page at a time.\n"
-    filename: 2026-12-20-sdk-0-69.md
+  - content: "---\npackages:\n  \"@samva/ai-sdk\":\n    type: patch\n---\n\n## Correct the outbound mailbox method\n\nThe README now points to `samva.mailboxes.sendMessage` for starting a conversation from application code. The agent's reply tool stays bound to the incoming message.\n"
+    filename: 2026-12-21-ai-sdk-outbound-method.md
     v: 0.0.0
 core:packages:
+  - id: npm:mailbox-agent-openai-agents-samva
+    updated: false
+  - id: npm:onboarding-agent-samva
+    updated: false
+  - id: npm:mailbox-agent-claude-samva
+    updated: false
+  - id: npm:better-auth-nextjs-samva
+    updated: false
+  - id: npm:clerk-webhook-samva
+    updated: false
+  - id: npm:tsx-template-samva
+    updated: false
+  - id: npm:effect-sdk-example
+    updated: false
+  - id: npm:mailbox-agent-ai-sdk-samva
+    updated: false
+  - id: npm:hono-cloudflare-workers-samva
+    updated: false
+  - id: npm:sveltekit-transactional-samva
+    updated: false
+  - id: npm:mailbox-agent-eve-samva
+    updated: false
+  - id: npm:mailbox-agent-chat-sdk-samva
+    updated: false
+  - id: npm:nextjs-transactional-samva
+    updated: false
+  - id: npm:mailbox-agent-claude-agent-sdk-samva
+    updated: false
+  - id: npm:react-email-samva
+    updated: false
+  - id: npm:astro-email-samva
+    updated: false
+  - id: npm:tanstack-start-transactional-samva
+    updated: false
+  - id: npm:inbound-email-replies-samva
+    updated: false
+  - id: npm:supabase-auth-hook-samva
+    updated: false
+  - id: npm:mailbox-agent-langgraph-samva
+    updated: false
+  - id: npm:mailbox-agent-samva
+    updated: false
+  - id: npm:@samva/eve
+    updated: false
+  - id: npm:@samva/email-sdk
+    updated: false
   - changelogIds:
-      - 2026-12-20-sdk-0-69.md
-    id: npm:@samva/email-sdk
-    updated: true
-  - changelogIds:
-      - 2026-12-20-sdk-0-69.md
-    id: npm:@samva/chat-adapter
-    updated: true
-  - changelogIds:
-      - 2026-12-20-sdk-0-69.md
-    id: npm:@samva/better-auth
-    updated: true
-  - changelogIds:
-      - 2026-12-20-sdk-0-69.md
+      - 2026-12-21-ai-sdk-outbound-method.md
     id: npm:@samva/ai-sdk
     updated: true
-  - id: npm:inbound-email-replies-samva
+  - id: npm:@samva/chat-adapter
     updated: false
-  - id: npm:mailbox-agent-eve-samva
-    updated: false
-  - id: npm:effect-sdk-example
-    updated: false
-  - changelogIds:
-      - 2026-12-20-sdk-0-69.md
-    id: npm:@samva/eve
-    updated: true
-  - id: npm:nextjs-transactional-samva
-    updated: false
-  - id: npm:mailbox-agent-openai-agents-samva
-    updated: false
-  - id: npm:sveltekit-transactional-samva
-    updated: false
-  - id: npm:mailbox-agent-ai-sdk-samva
-    updated: false
-  - id: npm:astro-email-samva
-    updated: false
-  - id: npm:mailbox-agent-claude-samva
-    updated: false
-  - id: npm:hono-cloudflare-workers-samva
-    updated: false
-  - id: npm:react-email-samva
-    updated: false
-  - id: npm:supabase-auth-hook-samva
-    updated: false
-  - id: npm:mailbox-agent-samva
-    updated: false
-  - id: npm:better-auth-nextjs-samva
-    updated: false
-  - id: npm:tsx-template-samva
-    updated: false
-  - id: npm:mailbox-agent-claude-agent-sdk-samva
-    updated: false
-  - id: npm:mailbox-agent-langgraph-samva
-    updated: false
-  - id: npm:tanstack-start-transactional-samva
-    updated: false
-  - id: npm:mailbox-agent-chat-sdk-samva
-    updated: false
-  - id: npm:clerk-webhook-samva
-    updated: false
-  - id: npm:onboarding-agent-samva
+  - id: npm:@samva/better-auth
     updated: false
 npm:packages:
+  - id: npm:mailbox-agent-openai-agents-samva
+  - id: npm:onboarding-agent-samva
+  - id: npm:mailbox-agent-claude-samva
+  - id: npm:better-auth-nextjs-samva
+  - id: npm:clerk-webhook-samva
+  - id: npm:tsx-template-samva
+  - id: npm:effect-sdk-example
+  - id: npm:mailbox-agent-ai-sdk-samva
+  - id: npm:hono-cloudflare-workers-samva
+  - id: npm:sveltekit-transactional-samva
+  - id: npm:mailbox-agent-eve-samva
+  - id: npm:mailbox-agent-chat-sdk-samva
+  - id: npm:nextjs-transactional-samva
+  - id: npm:mailbox-agent-claude-agent-sdk-samva
+  - id: npm:react-email-samva
+  - id: npm:astro-email-samva
+  - id: npm:tanstack-start-transactional-samva
+  - id: npm:inbound-email-replies-samva
+  - id: npm:supabase-auth-hook-samva
+  - id: npm:mailbox-agent-langgraph-samva
+  - id: npm:mailbox-agent-samva
+  - id: npm:@samva/eve
   - id: npm:@samva/email-sdk
+  - id: npm:@samva/ai-sdk
   - id: npm:@samva/chat-adapter
   - id: npm:@samva/better-auth
-  - id: npm:@samva/ai-sdk
-  - id: npm:inbound-email-replies-samva
-  - id: npm:mailbox-agent-eve-samva
-  - id: npm:effect-sdk-example
-  - id: npm:@samva/eve
-  - id: npm:nextjs-transactional-samva
-  - id: npm:mailbox-agent-openai-agents-samva
-  - id: npm:sveltekit-transactional-samva
-  - id: npm:mailbox-agent-ai-sdk-samva
-  - id: npm:astro-email-samva
-  - id: npm:mailbox-agent-claude-samva
-  - id: npm:hono-cloudflare-workers-samva
-  - id: npm:react-email-samva
-  - id: npm:supabase-auth-hook-samva
-  - id: npm:mailbox-agent-samva
-  - id: npm:better-auth-nextjs-samva
-  - id: npm:tsx-template-samva
-  - id: npm:mailbox-agent-claude-agent-sdk-samva
-  - id: npm:mailbox-agent-langgraph-samva
-  - id: npm:tanstack-start-transactional-samva
-  - id: npm:mailbox-agent-chat-sdk-samva
-  - id: npm:clerk-webhook-samva
-  - id: npm:onboarding-agent-samva
