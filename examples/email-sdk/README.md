@@ -3,14 +3,26 @@
 Send one server-side email through Email SDK with `@samva/email-sdk`.
 This adapter requires `@opencoredev/email-sdk@^3.0.1`; upgrade consumers on 1.x or 2.x.
 
-The example uses published dependency ranges for the Email SDK adapter, Email SDK,
-and Samva. Inside this repository, Bun links the workspace adapter. Build and typecheck never
-send or require credentials.
+## Validate without sending
 
-## Setup
+Run these commands from the repository root. Bun links the local adapter, so
+build it before checking the example. You can do this without an API key.
 
 ```sh
 bun install
+bun run --filter @samva/email-sdk build
+bun --filter @samva-examples/email-sdk typecheck
+bun --filter @samva-examples/email-sdk build
+```
+
+The last command bundles `dist/send.js` in the example directory. Neither
+check sends email.
+
+## Send explicitly
+
+Copy the example configuration if you don't already have a local `.env` file.
+
+```sh
 cp examples/email-sdk/.env.example examples/email-sdk/.env
 ```
 
@@ -19,15 +31,6 @@ Replace the placeholder values in `.env`:
 - `SAMVA_API_KEY` — a server-side key for the Samva account.
 - `SAMVA_FROM` — a configured sender, as a bare or display-form address.
 - `SAMVA_TO` — the recipient used for an explicit example send.
-
-## Validate without sending
-
-```sh
-bun --filter @samva-examples/email-sdk typecheck
-bun --filter @samva-examples/email-sdk build
-```
-
-## Send explicitly
 
 This command calls the configured Samva account. It is not part of build,
 typecheck, or repository tests.

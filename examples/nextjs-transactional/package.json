@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "SAMVA_API_KEY=samva_sk_test_build_placeholder next build --webpack",
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
