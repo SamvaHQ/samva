@@ -12,7 +12,7 @@ npm install @samva/ai-sdk ai samva
 
 Set `SAMVA_API_KEY` to the scoped agent key. Pass the verified inbound event ID and message fields from your webhook or event stream to this handler. Supply a tool-capable AI SDK model.
 
-The adapter only answers an inbound message. It has no send tool, so it cannot start a conversation or choose a recipient. Send new outbound mail with `samva.mailboxes.send` from your application's own code.
+The adapter only answers an inbound message. It has no send tool, so it cannot start a conversation or choose a recipient. Send new outbound mail with `samva.mailboxes.sendMessage` from your application's own code.
 
 Before running the agent, create a mailbox-scoped API key for it and give that key the approval rule `{ match: { effect: "write" }, atLeast: "person" }`. A person sets the rule while signed in, or an organization-wide API key sets it on the agent's key (`policies.setPolicy`, `PUT /v1/policies/apiKey/{id}`). The agent's own key cannot set or lift its rule, and it can never approve or deny a send. In a test conversation, verify the reply returns `approvalRequired` and review it in the dashboard. See the [mailbox approval setup](https://github.com/SamvaHQ/samva/blob/main/cookbooks/mailboxes.md).
 
