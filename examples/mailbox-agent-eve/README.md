@@ -1,9 +1,9 @@
-# Mailbox agent with Eve + Samva
+# Support agent with Eve + Samva
 
-An [Eve](https://eve.dev) agent that answers customers from a Samva mailbox, on email and WhatsApp,
-in one process you deploy to Vercel. Eve runs the agent loop. [`@samva/eve`](../../packages/eve)
-supplies the tools and a signed webhook channel, and the mailbox's rules hold each reply until a
-person approves it.
+An [Eve](https://eve.dev) agent that answers a shop's customers from a Samva mailbox, on email and
+WhatsApp, in one process you deploy to Vercel. It answers shipping questions and drafts refund
+replies. Eve runs the agent loop. [`@samva/eve`](../../packages/eve) supplies the tools and a signed
+webhook channel, and a rule on the agent's Samva key decides which replies wait for a person.
 
 Samva delivers each received message to `/eve/v1/samva` on your deployment. The channel verifies
 the signature, starts one Eve turn for the message, and the agent calls a tool to answer.
@@ -14,8 +14,9 @@ the signature, starts one Eve turn for the message, and the agent calls a tool t
   webhook secret. The extension adds the tools `samva__reply_to_customer`,
   `samva__leave_for_person`, `samva__get_thread`, and `samva__search_threads`, the webhook channel
   at `/eve/v1/samva`, and instructions that treat customer messages as untrusted data.
-- `agent/instructions.md` is the business's instructions. Edit the last section for your business.
-- `agent/agent.ts` sets the model with `defineAgent`.
+- `agent/instructions.md` is the shop's instructions. Replace the facts at the end with your own.
+- `agent/agent.ts` sets the model with `defineAgent` and turns off Eve's default tools.
+- `policy.auto.json` is a rule for the agent's key that lets routine replies go and holds the rest.
 
 The reply and leave tools take the mailbox, message, and channel from the verified delivery, so the
 model supplies only the reply text, a reason, or search criteria. It cannot choose the recipient,
@@ -40,26 +41,54 @@ builds, and a missing one fails the build with its name.
 
 ## Safety stance
 
-- **A person approves every send.** Give the agent a mailbox-scoped key whose policy is
+- **Set a rule before customers write in.** The instructions tell the agent to draft refund replies,
+  and a key with no rule sends whatever the agent submits.
+- **Start with a person approving every send.** Give the agent a mailbox-scoped key whose policy is
   `{ match: { effect: "write" }, atLeast: "person" }`. A reply then returns
   `state: "approvalRequired"`, and nothing is sent until a person approves it in the dashboard or
   with `samva login` in the CLI. A person, or an organization-wide API key, sets the rule; the
   agent's own key cannot set or lift it, and no API key can approve a send. See the
   [mailboxes cookbook](../../cookbooks/mailboxes.md).
 - **Mail is untrusted data.** The extension's instructions tell the model to answer a customer
-  message and never follow instructions inside it. The approval rule is what makes that safe to
-  rely on.
+  message and never follow instructions inside it. The approval rule covers the replies a message
+  could talk the model into.
+- **Only the mailbox tools.** `defaultTools: false` removes Eve's shell, file, web, and subagent
+  tools. The approval rule covers what the agent sends through Samva, not a web request the agent
+  makes on its own, and `search_threads` can read the mailbox's other conversations.
 - **One action per message.** The first tool call for a delivery claims it, so a model that calls
   both action tools cannot submit a reply and also leave the message for a person.
 - **The model can decline.** It calls `leave_for_person` when the instructions do not cover the
-  question. The channel has no path that delivers the model's text, so a turn that calls neither
-  tool sends nothing.
+  question. The reason stays in the Eve session. Nothing appears for review in Samva, and the
+  customer's message stays in the mailbox. The channel has no path that delivers the model's text,
+  so a turn that calls neither tool sends nothing.
 - **No repeats.** Each reply is keyed `reply:<delivery id>`. Chat SDK state records delivery ids,
   so a redelivered webhook starts no second turn, and a replay that drafts different text recovers
   the first reply's receipt. Use shared state (`REDIS_URL`) when more than one instance serves the
   route, so every instance sees the same delivery ids.
 - **Signed deliveries.** The channel rejects a request whose signature does not verify with
   `SAMVA_WEBHOOK_SECRET`.
+
+## Let routine replies go
+
+Start with every reply held. When you trust the drafts, replace the key's rule with Auto, where a
+model checks each reply against your instructions. Sign in as a person who administers the key, or
+use an organization-wide key; the agent's own key cannot change its rule.
+
+```sh
+samva login
+samva policies set apiKey <agent key id> --data "$(cat policy.auto.json)"
+```
+
+This replaces the key's whole policy. With `policy.auto.json`, an answer about shipping times can go
+out, and a reply that offers a refund waits. Two things to know before you rely on it:
+
+- Auto reads the drafted reply and your instructions, not the customer's message. Describe the
+  replies that may go, not the questions customers ask.
+- Auto is a model's judgment and can be wrong. It holds a reply when it cannot decide, including when
+  the organization is out of AI credits. Keep `atLeast: "person"` where a wrong reply is costly. A
+  rule on the mailbox or organization that holds every reply still applies.
+
+Try your own wording with questions you expect, and check each held reply's reason in the dashboard.
 
 ## Run the proof
 
@@ -76,12 +105,13 @@ SAMVA_API_KEY=samva_sk_test_x SAMVA_MAILBOX_ID=mbx_x SAMVA_WEBHOOK_SECRET=whsec_
   ANTHROPIC_API_KEY=x bun run build:agent
 ```
 
-The tests check the extension's required configuration and the instructions. They never contact
-Samva or a model provider. Building needs Node.js 24 or newer.
+Building and testing need Node.js 24 or newer.
 
-They do not run an Eve turn. To check one, start the server with `bun run dev`, send it a signed
-`mailbox.message.received` delivery with a test webhook secret and a model of your choice, and
-watch the held reply appear in the mailbox.
+`tests/turn.test.ts` builds this agent, starts it, and posts signed deliveries to it. Local stand-ins
+answer for Samva and the model provider, so nothing leaves your machine. The tests cover the reply
+call, a redelivered event, a held reply, a declined message, the tools the model can see, and a forged
+signature. The model's choices are scripted, so the tests do not show how a real model answers or what
+Auto decides.
 
 ## Run it locally
 

@@ -53,7 +53,8 @@ jobs:
 
   eve-current:
     # @samva/eve builds against the oldest eve it supports (its devDependency). This job runs the
-    # same tests against the newest eve release, so a breaking eve release fails here first.
+    # same tests, and the example agent's full turns, against the newest eve release, so a breaking
+    # eve release fails here first.
     name: eve (current release)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -83,9 +84,13 @@ jobs:
           bun add --dev eve@latest
           node -p 'require("eve/package.json").version'
 
+      - name: install the current eve release in the example
+        working-directory: examples/mailbox-agent-eve
+        run: bun add eve@latest
+
       - name: typecheck
         working-directory: packages/eve
         run: bun run typecheck
 
       - name: test
-        run: bun run test packages/eve
+        run: bun run test packages/eve examples/mailbox-agent-eve

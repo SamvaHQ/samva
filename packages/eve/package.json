@@ -58,10 +58,10 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@chat-adapter/state-memory": "4.42.0",
+    "@chat-adapter/state-memory": "4.49.0",
     "@samva/webhooks": "^0.69.0",
     "ai": "^7.0.170",
-    "chat": "4.42.0",
+    "chat": "4.49.0",
     "eve": "1.0.0-rc.10",
     "samva": "^0.69.0",
     "typescript": "^7.0.2"
