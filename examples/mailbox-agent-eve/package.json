@@ -11,19 +11,21 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@chat-adapter/state-memory": "4.42.0",
-    "@chat-adapter/state-redis": "4.42.0",
+    "@chat-adapter/state-memory": "4.49.0",
+    "@chat-adapter/state-redis": "4.49.0",
     "@samva/eve": "^0.3.0",
-    "ai": "^7.0.170",
-    "chat": "4.42.0",
-    "eve": "^1.0.0-rc.10",
+    "ai": "^7.1.18",
+    "chat": "4.49.0",
+    "eve": "^1.24.0",
     "samva": "^0.69.0"
   },
   "devDependencies": {
+    "@samva/webhooks": "^0.69.0",
     "@types/bun": "^1.4.4",
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "zod": "^4"
   },
   "engines": {
     "node": ">=24"

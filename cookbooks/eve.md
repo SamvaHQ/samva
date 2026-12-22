@@ -22,7 +22,7 @@ untrusted data. A turn that calls neither action tool sends nothing.
 bun add @samva/eve eve ai chat samva @chat-adapter/state-memory @chat-adapter/state-redis
 ```
 
-The example uses `eve@^1.0.0-rc.10`, `ai@^7.0.170`, `samva@^0.69.0`, and Node.js 24 or newer.
+The example uses `eve@^1.24.0`, `ai@^7.1.18`, `samva@^0.69.0`, and Node.js 24 or newer.
 Create a mailbox and a restricted key as shown in the
 [mailboxes cookbook](./mailboxes.md#create-a-mailbox-and-a-scoped-key), and give the agent only
 that key. Create a webhook for the mailbox that delivers `mailbox.message.received` to
@@ -41,8 +41,13 @@ import { anthropic } from "eve/models/anthropic";
 
 export default defineAgent({
   model: anthropic("claude-opus-5-5"),
+  defaultTools: false,
 });
 ```
+
+`defaultTools: false` removes Eve's shell, file, web, and subagent tools. Strangers can write to this
+agent, and the approval rule covers what it sends through Samva, not a web request it makes on its
+own. Add back only the tools your agent needs.
 
 `anthropic()` reads `ANTHROPIC_API_KEY`. Eve also accepts a model id string that routes through the
 Vercel AI Gateway, or any AI SDK language model. A model id Eve has no AI Gateway context window
@@ -105,6 +110,12 @@ with `samva login`. An API key can never approve a send, so a message that talks
 bad reply still waits for a person. The mailboxes cookbook shows how to
 [set the policy](./mailboxes.md#create-a-mailbox-and-a-scoped-key) and how a person
 [approves or denies](./mailboxes.md#reply-and-the-approval-flow) a held reply.
+
+To let routine replies go, replace the key's rule with
+[`policy.auto.json`](../examples/mailbox-agent-eve/policy.auto.json). A model then checks each drafted
+reply against your instructions and holds what they do not cover. It does not see the customer's
+message, and it can be wrong, so start with every reply held. See
+[Let routine replies go](../examples/mailbox-agent-eve/README.md#let-routine-replies-go).
 
 A reply that stays `queued` has a `waitReason` or `problem.code` on its receipt, for example
 `onboarding-review` while a new organization's email onboarding review is pending. Check with

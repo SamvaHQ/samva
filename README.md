@@ -178,8 +178,9 @@ Agents and mailboxes:
   the same agent on the Claude Agent SDK, replying through two tools.
 - [`mailbox-agent-ai-sdk`](./examples/mailbox-agent-ai-sdk) — the same agent on
   the Vercel AI SDK, with tools from `@samva/ai-sdk`.
-- [`mailbox-agent-eve`](./examples/mailbox-agent-eve) — the same agent on Eve, one
-  process on `@samva/eve` that deploys to Vercel and answers signed webhooks.
+- [`mailbox-agent-eve`](./examples/mailbox-agent-eve) — a support agent on
+  Eve, one process on `@samva/eve` that deploys to Vercel, sends routine replies, and holds refund
+  replies for a person.
 - [`mailbox-agent-openai-agents`](./examples/mailbox-agent-openai-agents) — the
   same agent on the OpenAI Agents SDK.
 - [`mailbox-agent-langgraph`](./examples/mailbox-agent-langgraph) — the same

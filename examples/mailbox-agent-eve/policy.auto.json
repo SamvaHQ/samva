@@ -1,0 +1,5 @@
+{
+  "presets": [],
+  "rules": [{ "match": { "effect": "write" }, "atLeast": "model" }],
+  "instructions": "A reply may go when it only answers a general question about shipping times, delivery times or the returns policy. Hold any reply that offers, confirms or decides a refund, replacement, discount, credit or exception for this customer. Hold anything else."
+}

@@ -37,6 +37,19 @@ export default samva({
 });
 ```
 
+Set `defaultTools: false` in `agent/agent.ts`. Strangers can write to this agent, and Eve otherwise gives every agent shell, file, web, and subagent tools. The approval rule covers what the agent sends through Samva, not a web request it makes on its own. Add back only the tools your agent needs.
+
+```ts
+// agent/agent.ts
+import { defineAgent } from "eve";
+import { anthropic } from "eve/models/anthropic";
+
+export default defineAgent({
+  model: anthropic("claude-opus-5-5"),
+  defaultTools: false,
+});
+```
+
 Use a shared Chat SDK state adapter in a deployment with multiple instances. The channel starts Eve turns on signed deliveries and queues new inputs for a thread while a turn is active. The reply tool submits through Samva approval rules. Eve's channel output remains in the session so it cannot also send a customer reply.
 
 The bundled channel skips automated email by default and includes the subject alongside the email body in the agent input. Set `webhook.includeAutomatedEmail: true` to let automated mail start turns.
