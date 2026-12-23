@@ -6,11 +6,12 @@ description: >-
   template editor. Use for sending and tracking email and WhatsApp messages,
   domains and senders, inbound receiving, webhooks, templates, WhatsApp's
   24-hour service window and setup links, schedules, campaigns, usage,
-  readiness, authentication, mailboxes for agents (threads, replies, approval
-  sends, Spam, event streams, agent event handlers), or choosing the right Samva
-  surface. Triggers on samva, samva.dev, the `samva` package, `@samva/cli`,
-  `samva/agent`, mcp.samva.dev, SAMVA_API_KEY, agent mailbox, Samva
-  WhatsApp, SML, Samva Markup Language, and template editor agent.
+  readiness, authentication, finding email, receipts and invoices in mailboxes,
+  mailboxes for agents (threads, replies, approval sends, Spam, event streams,
+  agent event handlers), or choosing the right Samva surface. Triggers
+  on samva, samva.dev, the `samva` package, `@samva/cli`, `samva/agent`,
+  mcp.samva.dev, SAMVA_API_KEY, agent mailbox, Samva WhatsApp, SML, Samva
+  Markup Language, and template editor agent.
 metadata:
   version: 0.4.0
 ---
@@ -32,6 +33,7 @@ What is the intent?
 ├─ Give an AI agent live Samva tools           → hosted MCP (`https://mcp.samva.dev`)
 ├─ Configure or inspect resources visually     → dashboard (`https://samva.dev`)
 ├─ Give an agent its own inbox to read and reply → mailbox (`samva.mailboxes`, `samva mailboxes`)
+├─ Find an email, receipt or invoice             → mailbox search (`samva mailboxes all-threads --query`, `mailboxes_threads_list` with `q`)
 ├─ Send or answer on WhatsApp                    → WhatsApp reference (`channel: "whatsapp"`)
 ├─ React to mailbox events with code Samva runs  → agent event handlers (`samva/agent`)
 └─ Author or repair a TSX email template      → template authoring reference
@@ -78,6 +80,24 @@ Read only the reference needed for the selected surface:
    something, tell Samva: `POST /v1/feedback`, `samva.feedback.send`, or `feedback_send`. Name the
    operation and the resource id, and leave out secrets and recipients' personal data.
 
+## Find an email
+
+To find an email, receipt or invoice, search the mailboxes you can read.
+
+- CLI: use `samva mailboxes all-threads --query 'receipt'` across readable mailboxes, or
+  `samva mailboxes threads <mailbox-id> --query 'receipt'` for one mailbox.
+- MCP: use `mailboxes_threads_list` with `q` across readable mailboxes or `mailbox_threads_search`
+  with `q` in one mailbox.
+- REST: use `GET /v1/mailboxes/threads` with `q` to search readable mailboxes, including imported
+  history.
+
+Search ranks up to 100 threads and skips attachment contents. Spam requires an explicit folder
+filter. Check the organization and report any limits on coverage.
+
+`samva messages list`, `messages_list_email` and `GET /v1/messages` read the organization message
+log. The organization message log excludes personal mailbox messages and most imported history. An
+empty result does not rule out a match in a mailbox.
+
 ## Mailbox safety
 
 Docs: <https://samva.dev/docs/mailboxes> and <https://samva.dev/docs/mailboxes/cli>.
@@ -119,7 +139,7 @@ Do not retry a rejected request unchanged. CLI `next` and MCP `hint` carry recov
 | `ValidationError`                                              | Fix each dotted path in `fields`, then retry.                                                                                                 |
 | `UnauthorizedError`                                            | Send an active key in `X-API-Key` (or as a bearer); in the CLI run `samva login` or set `SAMVA_API_KEY`.                                      |
 | `ForbiddenError`                                               | Follow the next step the message ends with; a person-only operation or policy refusal needs a person, not a broader key.                      |
-| `ResourceNotFoundError`                                        | Call the matching list operation to find a valid id.                                                                                          |
+| `ResourceNotFoundError`                                        | Call the matching list operation to find a valid id. A mailbox message needs its mailbox and message IDs.                                     |
 | `RateLimitedError`                                             | Wait `retryAfterSeconds` before retrying.                                                                                                     |
 | `PaymentRequiredError`                                         | Check usage, the reset time, and the plan's limits in billing.                                                                                |
 | `FlagDisabledError`                                            | Use an enabled feature for the organization.                                                                                                  |
