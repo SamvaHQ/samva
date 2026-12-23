@@ -1,3 +1,19 @@
+## @samva/eve@0.4.0
+
+### Upgrade to `samva@^0.70.0` alongside your integration
+
+`@samva/ai-sdk`, `@samva/better-auth`, `@samva/chat-adapter`, `@samva/email-sdk`, and `@samva/eve`
+now require `samva@^0.70.0` and no longer support `0.69`. The Chat SDK adapter also uses
+`@samva/webhooks@^0.70.0`. You don't need to change your integration code.
+
+```sh
+npm install samva@^0.70.0 @samva/ai-sdk@latest
+```
+
+### Turn off Eve's default tools for customer mail
+
+The README now sets `defaultTools: false` in `agent/agent.ts`. Eve otherwise gives every agent shell, file, web, and subagent tools, which a Samva approval rule does not cover. Add the setting to an existing agent that answers customers, then add back only the tools it needs.
+
 ## @samva/eve@0.3.0
 
 ### Upgrade to `samva@^0.69.0`

@@ -1,3 +1,15 @@
+## @samva/email-sdk@0.19.0
+
+### Upgrade to `samva@^0.70.0` alongside your integration
+
+`@samva/ai-sdk`, `@samva/better-auth`, `@samva/chat-adapter`, `@samva/email-sdk`, and `@samva/eve`
+now require `samva@^0.70.0` and no longer support `0.69`. The Chat SDK adapter also uses
+`@samva/webhooks@^0.70.0`. You don't need to change your integration code.
+
+```sh
+npm install samva@^0.70.0 @samva/ai-sdk@latest
+```
+
 ## @samva/email-sdk@0.18.0
 
 ### Upgrade to `samva@^0.69.0`
