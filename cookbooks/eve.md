@@ -22,7 +22,7 @@ untrusted data. A turn that calls neither action tool sends nothing.
 bun add @samva/eve eve ai chat samva @chat-adapter/state-memory @chat-adapter/state-redis
 ```
 
-The example uses `eve@^1.24.0`, `ai@^7.1.18`, `samva@^0.69.0`, and Node.js 24 or newer.
+The example uses `eve@^1.24.0`, `ai@^7.1.18`, `samva@^0.70.0`, and Node.js 24 or newer.
 Create a mailbox and a restricted key as shown in the
 [mailboxes cookbook](./mailboxes.md#create-a-mailbox-and-a-scoped-key), and give the agent only
 that key. Create a webhook for the mailbox that delivers `mailbox.message.received` to
