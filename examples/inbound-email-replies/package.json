@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "samva": "^0.69.0"
+    "samva": "^0.70.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

@@ -302,6 +302,12 @@ no API call. A timeout or terminal failure keeps the last message output and exi
 
 ## Mailboxes
 
+To find an email, receipt or invoice, search the mailboxes you can read. Use
+`samva mailboxes all-threads --query 'receipt'` across readable mailboxes, or
+`samva mailboxes threads <mailbox-id> --query 'receipt'` for one mailbox. Check the organization and
+report any limits on coverage. Search ranks up to 100 threads and skips attachment contents. Spam
+requires an explicit folder filter.
+
 `samva mailboxes` reads and sends as a mailbox. `list`, `threads`, and `spam list` page with
 `--limit`, `--cursor`, and `--all --jsonl`. `threads <mailbox-id>` filters with `--folder`,
 `--label`, `--unread`, and `--starred`.
@@ -438,6 +444,12 @@ Lists are paginated by default. `samva messages list` pages by cursor: a page an
 `{items, nextCursor}`, and `nextCursor` is null on the last page. `--all` is intentionally allowed only with `--jsonl`; bounded and
 unbounded streams use the same flat outer result envelope.
 
+`samva messages list` reads the organization message log. The organization message log excludes
+personal mailbox messages and most imported history. An empty result does not rule out a match in a
+mailbox. With `--json` or `--all --jsonl`, an empty log also writes a `type: "warning"` envelope with
+`reason: "organization_log_empty"` to stderr, unless `--status`, `--direction outbound` or `--cursor`
+is set.
+
 |  Code | Meaning                                                                      |
 | ----: | ---------------------------------------------------------------------------- |
 |   `0` | Success                                                                      |
@@ -461,15 +473,16 @@ subcommand, such as a bare `samva` or a group like `samva email`, prints its hel
 samva email doctor --json
 ```
 
-`email doctor` reports the resolved profile, API URL, auth source, organization access,
-sending domains, senders, and domain-verification readback. It is read-only. It does not inspect
-receiving configuration, send an email, mutate configuration, verify DNS, replay fixtures, or verify
-provider readiness. Use `samva email receiving status <domain-id>` for a domain's receiving
-prerequisites in order, including a live MX lookup. `samva email receiving enable <domain-id> ...`
-is an ordinary mutation that acts by default; its `--dry-run` is offline and requires neither
-credentials nor an API call. A `--catch-all` accepts every address without requiring a destination. With no webhook endpoint,
-matching forwarding rules and mailboxes receive mail. Unknown addresses reach the configured
-unknown-address mailbox or are dropped without a bounce.
+`email doctor` reports the resolved profile, API URL, auth source, organization access, whether the
+hosted mail domain can send, sending domains, senders, and domain-verification readback. It is
+read-only. It does not inspect receiving configuration, send an email, mutate configuration, verify
+DNS, replay fixtures, or verify provider readiness. Use `samva email receiving status <domain-id>`
+for a domain's receiving prerequisites in order, including a live MX lookup. `samva email receiving
+enable <domain-id> ...` is an ordinary mutation that acts by default; its `--dry-run` is offline and
+requires neither credentials nor an API call. A `--catch-all` accepts every address without
+requiring a destination. With no webhook endpoint, matching forwarding rules and mailboxes receive
+mail. Unknown addresses reach the configured unknown-address mailbox or are dropped without a
+bounce.
 
 Each check is `passed`, `failed`, or `unavailable`. A `failed` check carries the underlying error
 detail; `unavailable`, such as no sending domain configured yet, is informational. The command

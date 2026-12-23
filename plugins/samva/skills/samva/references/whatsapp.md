@@ -43,7 +43,8 @@ Use `samva whatsapp send --from +16175550123 --to +16175559876 --text "..."`, or
 `--template <slug> --data '<json>'`. Add `--conversation <conv_…>` to reply in a
 conversation and use `--contact <contact_…>` in place of `--to` to address a contact.
 `samva whatsapp numbers list` lists connected numbers with their verification, quality, and limits,
-and `samva whatsapp numbers get <numberId>` reads one. `samva whatsapp accounts list` and
+and `samva whatsapp numbers get <numberId>` reads one. `samva whatsapp numbers answering <numberId>`
+says who replies on a number and whether a live reply has proven it. `samva whatsapp accounts list` and
 `samva whatsapp accounts get <accountId>` read the accounts behind them.
 `samva whatsapp templates list` shows each template's WhatsApp review status.
 Hosted MCP exposes `messages_send_whatsapp` with `from`, `to`, `conversationId`,

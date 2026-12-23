@@ -123,13 +123,22 @@ where a tool needs one.
 
 | Family     | Tools                                                                                                                   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Mailboxes  | `mailboxes_list`, `mailboxes_create`                                                                                    |
+| Mailboxes  | `mailboxes_list`, `mailboxes_create`, `mailboxes_threads_list`                                                          |
 | Reading    | `mailbox_threads_list`, `mailbox_threads_search`, `mailbox_thread_get`, `mailbox_message_get`, `mailbox_attachment_get` |
 | Actions    | `mailbox_action_get`, `mailbox_action_cancel`, `mailbox_action_retry`                                                   |
 | Sending    | `mailbox_send`, `mailbox_reply`, `mailbox_forward`                                                                      |
 | Organizing | `mailbox_thread_update`, `mailbox_labels_list`, `mailbox_thread_add_labels`, `mailbox_thread_remove_labels`             |
 | Trash      | `mailbox_thread_delete`, `mailbox_trash_empty`                                                                          |
 | Quarantine | `mailbox_spam_held_list`                                                                                                |
+
+To find an email, receipt or invoice, search the mailboxes you can read. Use
+`mailboxes_threads_list` with `q` across readable mailboxes or `mailbox_threads_search` with `q` in
+one mailbox. Search ranks up to 100 threads and skips attachment contents. Spam requires an explicit
+folder filter. Check the organization and report any limits on coverage.
+
+`messages_list_email` lists the organization message log. The organization message log excludes
+personal mailbox messages and most imported history. An empty result does not rule out a match in a
+mailbox. For a mailbox message, use `mailbox_message_get` with its mailbox and message IDs.
 
 Pass a Samva Mail thread URL as `link` to `mailbox_thread_get`, `mailbox_message_get`, or
 `mailbox_reply`. If it belongs to another organization, use that organization's MCP connection.
@@ -140,6 +149,10 @@ Set `draft: true` on `mailbox_reply` or `mailbox_send` to save an unsent draft a
 API key or installation token is refused with `403`, though the tools are still listed. A send waiting
 for Samva's review of the organization stays `queued` with `waitReason: "onboarding-review"` and goes out once the review approves it, so do not resend it; read
 `email_check_readiness` and `email_review_get_status`.
+
+To send before the organization verifies a domain, call `email_check_readiness` for `hostedMailDomain`,
+create an address on it with `mailboxes_create`, wait until `mailboxes_get` reports its
+`sendingStatus` as `ready`, then pass that address as `from` to `messages_send_email`.
 
 `mailboxes_create` takes `address`, a full address on the hosted domain that `whoami_get` returns as
 `organization.hostedMailDomain`; `slug` only names the mailbox and does not supply the address.
