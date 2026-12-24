@@ -13,6 +13,8 @@ import { tegami, type TegamiPlugin } from "tegami";
 import { runCli } from "tegami/cli";
 import { github } from "tegami/plugins/github";
 
+import { checkExampleInstalls } from "./check-example-installs.mts";
+
 const REPOSITORY = "SamvaHQ/samva";
 const publicNames = new Set([
   "@samva/ai-sdk",
@@ -32,6 +34,7 @@ const releaseChecks = (): TegamiPlugin => ({
         packagePlan.preflight?.shouldPublish === true,
     );
     if (!shouldPublish) return;
+    checkExampleInstalls(this.cwd);
 
     if (plan.options.dryRun) {
       console.log("[dry-run] would build and audit the public integration package roots");

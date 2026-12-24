@@ -83,7 +83,10 @@ request.
 Review the generated version bump, changelog aggregation, lockfile, and
 `.tegami/publish-lock.yaml`. Merge it in the GitHub UI (or with a
 non-`GITHUB_TOKEN` actor). Merging triggers `publish.yml`, which publishes and
-creates GitHub Releases.
+creates GitHub Releases. CI on the version PR and the publish preflight run
+`bun run scripts/check-example-installs.mts` against the versioned manifests.
+Each standalone example must allow the version being released and use its
+adapter's Samva peer range. Workspace overrides can mask stale versions.
 
 Before publishing, `afterPreflight` runs `bun run release:packages:check`: it
 builds each canonical package root twice and requires the packed tarballs to be
