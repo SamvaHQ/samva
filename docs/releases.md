@@ -91,7 +91,10 @@ byte-identical across both clean builds. Each tarball must carry `README.md`,
 `LICENSE`, and `AGENTS.md`, must not include `.map`, `src/`, or `scripts/` files
 or an embedded checkout path, must resolve every dependency to a public
 registry range, and must declare public MIT `license` and `repository`
-metadata.
+metadata. The audit checks each packed adapter's Samva peer range against
+`samva@latest` on npm. If a new SDK minor is pending, test the adapters against
+its packed candidate first. After the SDK publishes, refresh the lockfile and
+run `bun run release:check` before releasing the adapters.
 
 ## Verify a publish
 
