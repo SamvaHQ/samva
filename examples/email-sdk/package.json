@@ -7,7 +7,7 @@
   "scripts": {
     "build": "bun build src/send.ts --outdir dist --target bun",
     "send": "bun run src/send.ts",
-    "typecheck": "tsgo --noEmit"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@opencoredev/email-sdk": "^3.0.1",
@@ -15,6 +15,7 @@
     "samva": "^0.71.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4"
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
   }
 }
