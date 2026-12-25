@@ -92,10 +92,14 @@ then follow Email SDK's policy for a known rejection.
 Unsupported or lossy input throws `EmailValidationError` without calling
 Samva. API and transport failures become a redacted `EmailAdapterError` with
 status and `x-request-id` when available. Retryability is enabled for statuses
-408, 425, 429, and 5xx; a `409 ConflictError` is non-retryable because replaying
-the same request cannot succeed. Ambiguous transport, server, and malformed-success
-outcomes use `delivery: "unknown"`; fallback therefore stops unless the
-application explicitly opts into continuing after unknown delivery.
+408, 425, 429, and 5xx, but not for a `409 ConflictError`. A conflict means either
+that the idempotency key was used for different content, which cannot succeed on
+replay, or that an earlier request with the same key is still running. The second
+uses `delivery: "unknown"` because that request may still send the email; repeat the
+send with the same `idempotencyKey` to learn its result. Ambiguous transport,
+server, and malformed-success outcomes also use `delivery: "unknown"`; fallback
+therefore stops unless the application explicitly opts into continuing after
+unknown delivery.
 
 Abort signals are forwarded to the Samva Promise client and retain Email SDK's
 `EmailAbortError` behavior. The adapter send path uses Web APIs and has no

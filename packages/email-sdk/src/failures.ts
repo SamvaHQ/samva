@@ -31,20 +31,25 @@ function statusOf(error: ErrorRecord): number | undefined {
   return numericField(error, "statusCode") ?? numericField(error, "status");
 }
 
-function requestIdOf(error: ErrorRecord): string | undefined {
-  const direct = error.requestId;
-  if (typeof direct === "string" && direct.length > 0) return direct;
+function headerOf(error: ErrorRecord, name: string): string | undefined {
   const response = error.response;
   if (!isRecord(response)) return undefined;
   const headers = response.headers;
   if (!isRecord(headers) || typeof headers.get !== "function") return undefined;
-  const value = headers.get("x-request-id");
+  const value = headers.get(name);
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
+function requestIdOf(error: ErrorRecord): string | undefined {
+  const direct = error.requestId;
+  if (typeof direct === "string" && direct.length > 0) return direct;
+  return headerOf(error, "x-request-id");
+}
+
 function isRetryableStatus(status: number | undefined): boolean {
-  // 409 is ConflictError: the SDK marks it non-retryable, and a reused
-  // idempotency key with changed content can never succeed on replay.
+  // 409 is ConflictError: a reused idempotency key with changed content can never
+  // succeed on replay, and repeating an in-progress send is only safe with the
+  // same key, which Email SDK reuses only when the caller supplied one.
   return (
     status === 408 || status === 425 || status === 429 || (status !== undefined && status >= 500)
   );
@@ -54,6 +59,9 @@ function deliveryOf(error: ErrorRecord): "not_sent" | "unknown" {
   const tag = error["_tag"];
   if (tag === "SamvaTransportError") return "unknown";
   if (tag === "EmailChannelError" && error.reason === "transport") return "unknown";
+  // A conflict with Retry-After means an earlier request with this key is still running, for
+  // example one the SDK repeated after a timeout. That request may yet send the email.
+  if (tag === "ConflictError" && headerOf(error, "retry-after") !== undefined) return "unknown";
   return typeof tag === "string" && knownNotSentTags.has(tag) ? "not_sent" : "unknown";
 }
 
