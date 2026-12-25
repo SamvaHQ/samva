@@ -47,6 +47,7 @@
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
         "typescript": "^7.0.2",
+        "vitest": "^5.1.0",
       },
     },
     "examples/clerk-webhook": {
@@ -90,6 +91,7 @@
       },
       "devDependencies": {
         "@types/bun": "^1.4.4",
+        "typescript": "^7.0.2",
       },
     },
     "examples/hono-cloudflare-workers": {
