@@ -1,3 +1,16 @@
+## @samva/chat-adapter@0.5.0
+
+### Upgrade your adapter and Samva SDK together
+
+These adapter versions require `samva@^0.71.0`. If your app still uses Samva 0.70,
+keep your current adapter until you can upgrade both packages together.
+
+For example, to upgrade the AI SDK adapter, run
+
+```sh
+npm install samva@^0.71.0 @samva/ai-sdk@^0.5.0
+```
+
 ## @samva/chat-adapter@0.4.0
 
 ### Upgrade to `samva@^0.70.0` alongside your integration
