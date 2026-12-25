@@ -36,6 +36,10 @@ jobs:
       - name: install dependencies
         run: bun install --frozen-lockfile
 
+      - name: check standalone example ranges against versioned adapters
+        if: github.head_ref == 'tegami/version-packages'
+        run: bun run scripts/check-example-installs.mts
+
       - name: build
         run: bun run build
 

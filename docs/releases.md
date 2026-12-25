@@ -83,7 +83,10 @@ request.
 Review the generated version bump, changelog aggregation, lockfile, and
 `.tegami/publish-lock.yaml`. Merge it in the GitHub UI (or with a
 non-`GITHUB_TOKEN` actor). Merging triggers `publish.yml`, which publishes and
-creates GitHub Releases.
+creates GitHub Releases. CI on the version PR and the publish preflight run
+`bun run scripts/check-example-installs.mts` against the versioned manifests.
+Each standalone example must allow the version being released and use its
+adapter's Samva peer range. Workspace overrides can mask stale versions.
 
 Before publishing, `afterPreflight` runs `bun run release:packages:check`: it
 builds each canonical package root twice and requires the packed tarballs to be
@@ -91,7 +94,10 @@ byte-identical across both clean builds. Each tarball must carry `README.md`,
 `LICENSE`, and `AGENTS.md`, must not include `.map`, `src/`, or `scripts/` files
 or an embedded checkout path, must resolve every dependency to a public
 registry range, and must declare public MIT `license` and `repository`
-metadata.
+metadata. The audit checks each packed adapter's Samva peer range against
+`samva@latest` on npm. If a new SDK minor is pending, test the adapters against
+its packed candidate first. After the SDK publishes, refresh the lockfile and
+run `bun run release:check` before releasing the adapters.
 
 ## Verify a publish
 

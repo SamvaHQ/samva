@@ -49,6 +49,17 @@ const requiredFiles = [
   "package/AGENTS.md",
 ];
 
+// An internally consistent lockfile can still lag the SDK a new consumer gets.
+const response = await fetch("https://registry.npmjs.org/samva/latest", {
+  signal: AbortSignal.timeout(15_000),
+  cache: "no-store",
+});
+if (!response.ok) throw new Error(`Cannot check samva@latest: npm returned ${response.status}`);
+const sdk = (await response.json()) as Manifest;
+if (sdk.name !== "samva" || !/^\d+\.\d+\.\d+$/.test(sdk.version)) {
+  throw new Error("Unexpected npm metadata for samva@latest");
+}
+
 const expectedVersions = new Map<string, string>();
 for (const root of packageRoots) {
   const manifest = JSON.parse(
@@ -140,6 +151,11 @@ try {
       `${tarball} exposes an internal workspace dependency`,
     );
     const manifest = JSON.parse(manifestText) as Manifest;
+    const peer = manifest.peerDependencies?.samva;
+    assert(
+      peer && Bun.semver.satisfies(sdk.version, peer),
+      `${manifest.name} declares samva ${peer ?? "(missing peer)"}, incompatible with samva@${sdk.version}`,
+    );
     assert(expectedNames.has(manifest.name), `${tarball} has unexpected name ${manifest.name}`);
     assert(!seen.has(manifest.name), `Duplicate tarball for ${manifest.name}`);
     seen.add(manifest.name);
