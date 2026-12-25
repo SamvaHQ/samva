@@ -40,7 +40,7 @@ async function delivery({
 }: {
   mailbox?: string;
   key?: string;
-  channel?: "email" | "whatsapp" | null;
+  channel?: string | null;
   id?: string;
   from?: string;
   headerFields?: Record<string, string | string[]>;
@@ -132,6 +132,19 @@ it.each(["email", "whatsapp"] as const)("dispatches a signed %s delivery once", 
     }),
   );
   expect(processMessage).toHaveBeenCalledTimes(1);
+});
+
+// The verifier decides whether an unlisted channel is a valid payload: `@samva/webhooks` 0.71
+// refuses it and 0.72 accepts it. Neither may reach a handler, whose reply would go out as email.
+it.each(["sms", "a_newer_channel"])("never dispatches a %s delivery", async (channel) => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const { chat } = setup();
+  const processMessage = vi.spyOn(chat, "processMessage");
+  const { status } = await chat.webhooks.samva(await delivery({ channel }));
+  expect(channel === "sms" ? [204] : [204, 401]).toContain(status);
+  expect(processMessage).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 it("reads the full body when the webhook preview may be cut, and not otherwise", async () => {

@@ -83,6 +83,16 @@ const AUTOMATED_LOCAL_PART =
 /** Largest `text` a webhook carries; a body at this length may have been cut. */
 const WEBHOOK_TEXT_LIMIT = 32_000;
 
+/**
+ * Channels this adapter can answer; a message without one is email. Verified webhooks can name a
+ * channel newer than this package, and answering it as email would reply in the wrong place.
+ */
+function isSupportedChannel(
+  channel: string | undefined,
+): channel is "email" | "whatsapp" | undefined {
+  return channel === undefined || channel === "email" || channel === "whatsapp";
+}
+
 function isPreviewTruncated(message: Received["data"]["message"]): boolean {
   return (
     (message.text?.length ?? 0) >= WEBHOOK_TEXT_LIMIT ||
@@ -239,7 +249,7 @@ export class SamvaAdapter implements Adapter<ThreadTarget, SamvaRawMessage> {
       !isKnownEvent(event) ||
       event.type !== "mailbox.message.received" ||
       event.data.mailboxId !== this.mailboxId ||
-      event.data.message.channel === "sms"
+      !isSupportedChannel(event.data.message.channel)
     ) {
       return new Response(null, { status: 204 });
     }
@@ -458,12 +468,12 @@ export class SamvaAdapter implements Adapter<ThreadTarget, SamvaRawMessage> {
 
   private async replyTo(
     id: string,
-    target: { id: string; channel?: MessageSummary["channel"] },
+    target: { id: string; channel?: string },
     text: string,
     idempotencyKey: string,
   ) {
     const input = { id: this.mailboxId, messageId: target.id, text };
-    if (target.channel === "sms")
+    if (!isSupportedChannel(target.channel))
       throw new NotImplementedError("Samva Chat SDK supports email and WhatsApp.");
     const receipt = await this.client.mailboxes.reply(
       target.channel === "whatsapp" ? { ...input, channel: target.channel } : input,
