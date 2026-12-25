@@ -3,8 +3,8 @@
 `@samva/better-auth` wires Better Auth email callbacks to the Samva SDK. It
 covers email verification, password reset, change-email confirmation,
 delete-account confirmation, email OTP, two-factor OTP, magic links, and
-organization invitations. Requires `samva@^0.71.0`. Only the current SDK minor is
-supported while Samva is 0.x.
+organization invitations. Requires `samva@^0.71.0 || ^0.72.0`. New SDK minors need a
+matching release of this package while Samva is 0.x.
 
 ```ts
 import { withSamva } from "@samva/better-auth";

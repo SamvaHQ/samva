@@ -17,10 +17,10 @@
     "ai": "^7.1.18",
     "chat": "4.49.0",
     "eve": "^1.24.0",
-    "samva": "^0.71.0"
+    "samva": "^0.71.0 || ^0.72.0"
   },
   "devDependencies": {
-    "@samva/webhooks": "^0.71.0",
+    "@samva/webhooks": "^0.71.0 || ^0.72.0",
     "@types/bun": "^1.4.4",
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2",
