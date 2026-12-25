@@ -27,7 +27,9 @@ const publicNames = new Set([
 const releaseChecks = (): TegamiPlugin => ({
   name: "samva-release-checks",
   enforce: "pre",
-  async afterPreflight({ plan }) {
+  // Tegami also runs preflight on the old lock while drafting new versions.
+  // Only a publish or its dry run has the versioned adapter manifests.
+  async beforePublishAll({ plan }) {
     const shouldPublish = [...plan.packages.entries()].some(
       ([id, packagePlan]) =>
         publicNames.has(this.graph.get(id)?.name ?? "") &&
