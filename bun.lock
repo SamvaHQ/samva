@@ -40,7 +40,7 @@
         "next": "^16.4.5",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
       "devDependencies": {
         "@types/node": "^26.6.6",
@@ -87,7 +87,7 @@
       "dependencies": {
         "@opencoredev/email-sdk": "^3.0.1",
         "@samva/email-sdk": "^0.20.0",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
       "devDependencies": {
         "@types/bun": "^1.4.4",
@@ -140,7 +140,7 @@
         "@ai-sdk/anthropic": "^4.0.102",
         "@samva/ai-sdk": "^0.5.0",
         "ai": "^7.0.170",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
       "devDependencies": {
         "@types/bun": "^1.4.4",
@@ -159,10 +159,10 @@
         "next": "^16.4.5",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
       "devDependencies": {
-        "@samva/webhooks": "^0.71.0",
+        "@samva/webhooks": "^0.71.0 || ^0.72.0",
         "@types/node": "^26.6.6",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -210,10 +210,10 @@
         "ai": "^7.1.18",
         "chat": "4.49.0",
         "eve": "^1.24.0",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
       "devDependencies": {
-        "@samva/webhooks": "^0.71.0",
+        "@samva/webhooks": "^0.71.0 || ^0.72.0",
         "@types/bun": "^1.4.4",
         "@types/node": "^26.6.6",
         "typescript": "^7.0.2",
@@ -375,11 +375,11 @@
       },
       "devDependencies": {
         "ai": "^7.0.170",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
       "peerDependencies": {
         "ai": "^7.0.170",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
     },
     "packages/better-auth": {
@@ -388,12 +388,12 @@
       "devDependencies": {
         "@react-email/render": "^2.2.0",
         "better-auth": "^1.7.17",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
       "peerDependencies": {
         "@react-email/render": "^2.0.0",
         "better-auth": "^1.7.2",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
       "optionalPeers": [
         "@react-email/render",
@@ -404,16 +404,16 @@
       "version": "0.5.0",
       "dependencies": {
         "@chat-adapter/shared": "^4.42.0",
-        "@samva/webhooks": "^0.71.0",
+        "@samva/webhooks": "^0.71.0 || ^0.72.0",
       },
       "devDependencies": {
         "@chat-adapter/state-memory": "4.49.0",
         "chat": "4.49.0",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
       "peerDependencies": {
         "chat": "^4.42.0",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
     },
     "packages/email-sdk": {
@@ -421,11 +421,11 @@
       "version": "0.20.0",
       "devDependencies": {
         "@opencoredev/email-sdk": "^3.0.1",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
       "peerDependencies": {
         "@opencoredev/email-sdk": "^3.0.1",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
     },
     "packages/eve": {
@@ -438,18 +438,18 @@
       },
       "devDependencies": {
         "@chat-adapter/state-memory": "4.49.0",
-        "@samva/webhooks": "^0.71.0",
+        "@samva/webhooks": "^0.71.0 || ^0.72.0",
         "ai": "^7.0.170",
         "chat": "4.49.0",
         "eve": "1.0.0-rc.10",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
         "typescript": "^7.0.2",
       },
       "peerDependencies": {
         "ai": "^7.0.170",
         "chat": "^4.42.0",
         "eve": "1.0.0-rc.10 || ^1.0.0",
-        "samva": "^0.71.0",
+        "samva": "^0.71.0 || ^0.72.0",
       },
     },
   },

@@ -554,6 +554,43 @@ describe("samva", () => {
   });
 
   it.each([
+    { reason: "is still in progress", headers: { "retry-after": "2" }, fallbacks: 0 },
+    { reason: "used the key for other content", headers: {}, fallbacks: 1 },
+  ])("falls back $fallbacks times when an earlier send $reason", async ({ headers, fallbacks }) => {
+    const fetcher = vi.fn(async () =>
+      Response.json(
+        { _tag: "ConflictError", message: "Conflict.", resource: "message" },
+        { status: 409, headers },
+      ),
+    );
+    const adapter = samva({
+      apiKey: "samva_sk_test_example",
+      baseUrl: "https://samva.test",
+      fetch: fetcher as unknown as typeof fetch,
+    });
+    await expect(adapter.send(message, context)).rejects.toMatchObject({
+      status: 409,
+      retryable: false,
+      delivery: fallbacks === 0 ? "unknown" : "not_sent",
+    });
+
+    const fallbackSend = vi.fn(async () => ({ adapter: "backup", id: "backup_message" }));
+    const client = createEmailClient({
+      adapters: [
+        adapter,
+        { name: "backup", capabilities: adapter.capabilities, send: fallbackSend },
+      ],
+      fallback: { adapters: ["backup"] },
+      retry: { maxAttempts: 1 },
+      telemetry: false,
+    });
+    await client.send(message).catch((error: unknown) => {
+      expect(error).toBeInstanceOf(EmailRouteError);
+    });
+    expect(fallbackSend).toHaveBeenCalledTimes(fallbacks);
+  });
+
+  it.each([
     { tag: "FromAddressRequiredError", status: 422, retryable: false, delivery: "not_sent" },
     { tag: "SenderNotReadyError", status: 503, retryable: true, delivery: "not_sent" },
     { tag: "RateLimitedError", status: 429, retryable: true, delivery: "not_sent" },

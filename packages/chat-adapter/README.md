@@ -163,7 +163,7 @@ const response = await fetch("http://localhost:3000/samva", {
 console.log(response.status);
 ```
 
-A `401` means the secret does not match. The route answers `204` both for a delivery it routed and for one it ignored, so confirm the turn ran in your Chat SDK handler, for example with a log line. A reply to the placeholder message ID cannot succeed, so a handler that replies fails at that step.
+A `401` means the secret does not match. The adapter handles email and WhatsApp and ignores messages on other channels. The route answers `204` both for a delivery it routed and for one it ignored, so confirm the turn ran in your Chat SDK handler, for example with a log line. A reply to the placeholder message ID cannot succeed, so a handler that replies fails at that step.
 
 ## Features
 
