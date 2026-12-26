@@ -1,3 +1,10 @@
+## @samva/ai-sdk@0.5.1
+
+### Use the adapters with Samva 0.71 or 0.72
+
+The adapters now accept `samva@^0.71.0 || ^0.72.0`, so you can upgrade the SDK and an adapter
+separately. No code changes are needed.
+
 ## @samva/ai-sdk@0.5.0
 
 ### Upgrade your adapter and Samva SDK together

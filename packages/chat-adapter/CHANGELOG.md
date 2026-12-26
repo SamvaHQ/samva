@@ -1,3 +1,15 @@
+## @samva/chat-adapter@0.5.1
+
+### Use the adapters with Samva 0.71 or 0.72
+
+The adapters now accept `samva@^0.71.0 || ^0.72.0`, so you can upgrade the SDK and an adapter
+separately. No code changes are needed.
+
+### Ignore messages on channels the adapter cannot answer
+
+From 0.72, `@samva/webhooks` verifies a message on a channel it does not list yet. The adapter
+handles email and WhatsApp and ignores the rest, so a reply never goes out as email by mistake.
+
 ## @samva/chat-adapter@0.5.0
 
 ### Upgrade your adapter and Samva SDK together
