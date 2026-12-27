@@ -24,7 +24,7 @@ bun add @samva/ai-sdk ai @ai-sdk/anthropic samva
 ```
 
 The example uses `ai@^7.0.170`, `@ai-sdk/anthropic@^4.0.102`, and
-`samva@^0.71.0 || ^0.72.0`. Create a mailbox and a restricted key as shown in the
+`samva@^0.73.0`. Create a mailbox and a restricted key as shown in the
 [mailboxes cookbook](./mailboxes.md#create-a-mailbox-and-a-scoped-key), and give the agent only
 that key.
 
