@@ -1,5 +1,6 @@
 import { dispatchSupabaseAuthEmail } from "./dispatch.tsx";
 import { getRequiredEnv } from "./env.ts";
+import { SamvaSendError } from "./samva.ts";
 import type { HookEnv, SamvaClient } from "./types.ts";
 import { verifySupabaseSendEmailHook } from "./verify.ts";
 
@@ -30,8 +31,8 @@ export function createSendEmailHookHandler(options: SendEmailHookHandlerOptions)
     try {
       await dispatchSupabaseAuthEmail(payload, options.client, options.env);
       return new Response(null, { status: 200 });
-    } catch {
-      return new Response("send failed", { status: 500 });
+    } catch (error) {
+      return new Response("send failed", { status: error instanceof SamvaSendError ? 502 : 500 });
     }
   };
 }

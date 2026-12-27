@@ -3,13 +3,15 @@
 Use a Supabase Auth Send Email Hook when you want Supabase to keep owning
 authentication while Samva sends the transactional email.
 Supabase calls an HTTP endpoint you control.
-That endpoint verifies the signed raw body, renders a template, calls
-`samva.messages.send`, and returns an empty `200`.
+The endpoint verifies the signed raw body, renders a template, and sends the
+email to Samva with Deno's built-in `fetch`.
+No Samva SDK is required.
 
 This replaces Supabase's built-in email and Custom SMTP path for the covered auth
 flows.
-There is no SMTP host, username, password, or `from` in the Samva send call.
-Samva sends from the verified sender on your account.
+You don't need an SMTP host, username, or password.
+This example omits the optional `from` field, so Samva uses the verified sender
+configured for your organization.
 
 The runnable example lives in
 [`examples/supabase-auth-hook`](../examples/supabase-auth-hook).
@@ -19,7 +21,7 @@ The runnable example lives in
 Inside your hook project:
 
 ```sh
-bun add samva react-email standardwebhooks react react-dom
+bun add react-email standardwebhooks react react-dom
 ```
 
 For a Supabase Edge Function, map those imports in `deno.json`:
@@ -30,7 +32,6 @@ For a Supabase Edge Function, map those imports in `deno.json`:
     "react": "npm:react@19.3.1",
     "react/jsx-runtime": "npm:react@19.3.1/jsx-runtime",
     "react-email": "npm:react-email@6.11.6",
-    "samva": "npm:samva@0.71.0",
     "standardwebhooks": "npm:standardwebhooks@1.1.1"
   }
 }
@@ -58,18 +59,21 @@ Supabase Function environment:
 
 ```sh
 SAMVA_API_KEY=samva_sk_live_...
-SEND_EMAIL_HOOK_SECRET=v1,whsec_<base64-secret>
+SEND_EMAIL_HOOK_SECRET='v1,whsec_<base64-secret>'
 SUPABASE_PROJECT_REF=your-project-ref
 ```
 
-Serve the function with JWT verification disabled:
+For local development, serve the function without JWT verification:
 
 ```sh
 supabase functions serve send-email --no-verify-jwt
 ```
 
-The Auth hook fires before a user JWT exists.
-The Edge Function cannot require Supabase JWT auth.
+Before deploying, set `verify_jwt = false` only under `[functions.send-email]`
+in `supabase/config.toml` to disable the platform JWT check for this function.
+The Auth hook fires before a user JWT exists, so the handler authenticates each
+request by verifying its hook signature.
+See [Hook config](https://samva.dev/docs/integrations/supabase-auth#hook-config).
 
 ## Verify the request
 
@@ -130,11 +134,10 @@ The example handles both documented token and hash pairs.
 
 ```tsx
 import { render, toPlainText } from "react-email";
-import { createClient } from "samva";
 
 import { ConfirmSignup, EmailChange, Invite, MagicLink, Reauth, Recovery } from "./emails";
 
-const samva = createClient({ apiKey: Deno.env.get("SAMVA_API_KEY")! });
+class SamvaSendError extends Error {}
 
 async function renderForAction(emailData: EmailData, target: DeliveryTarget) {
   switch (emailData.email_action_type) {
@@ -168,11 +171,22 @@ async function renderForAction(emailData: EmailData, target: DeliveryTarget) {
 }
 
 async function sendAuthEmail(target: DeliveryTarget, rendered: RenderedEmail) {
-  await samva.messages.send({
-    to: [{ email: target.email }],
-    channel: "email",
-    email: rendered,
-  });
+  const apiKey = Deno.env.get("SAMVA_API_KEY")?.trim();
+  if (!apiKey) throw new Error("Missing SAMVA_API_KEY");
+
+  const response = await fetch("https://api.samva.dev/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      to: [{ email: target.email }],
+      channel: "email",
+      email: rendered,
+    }),
+    // Never follow a redirect with the API key attached.
+    redirect: "error",
+  }).catch(() => null);
+  if (!response) throw new SamvaSendError("Could not reach Samva");
+  if (!response.ok) throw new SamvaSendError(`Samva returned HTTP ${response.status}`);
 }
 ```
 
@@ -189,9 +203,11 @@ return new Response(null, { status: 200 });
 ```
 
 For bad signatures, return `401`.
-For Samva send failures or unsupported action types, return a non-200 response.
-Do not claim a special JSON error body unless your project has verified one
-against Supabase.
+If Samva rejects the send or is unreachable, catch `SamvaSendError` and return
+`502` with the body `send failed`.
+Never forward Samva's response to Supabase.
+Return `500` for other dispatch errors, such as an unsupported action or a
+missing Supabase Auth URL.
 
 ## Templating
 

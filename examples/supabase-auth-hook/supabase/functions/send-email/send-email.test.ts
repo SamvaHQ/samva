@@ -1,20 +1,23 @@
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { inspect } from "node:util";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dispatchSupabaseAuthEmail, renderForAction } from "./dispatch.tsx";
 import { createSendEmailHookHandler } from "./handler.ts";
+import { createSamvaClient, SamvaSendError } from "./samva.ts";
 import type { HookEnv, SamvaClient, SendEmailHookPayload, SendEmailInput } from "./types.ts";
 import { buildVerifyURL, deliveryTargetsForEmailData } from "./verify-url.ts";
 import { verifySupabaseSendEmailHook, normalizeSupabaseWebhookSecret } from "./verify.ts";
 
 const rawSecret = "supabase-send-email-hook-secret";
 const base64Secret = Buffer.from(rawSecret).toString("base64");
+const apiKey = "samva_sk_test_fixture";
 const env: HookEnv = {
   SEND_EMAIL_HOOK_SECRET: `v1,whsec_${base64Secret}`,
   SUPABASE_PROJECT_REF: "project-ref",
-  SAMVA_API_KEY: "samva_sk_test_fixture",
+  SAMVA_API_KEY: apiKey,
 };
 
 function fixture(name: string): SendEmailHookPayload {
@@ -56,6 +59,8 @@ function fakeClient() {
   const client = { messages: { send } } satisfies SamvaClient;
   return { calls, client, send };
 }
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("Supabase Auth Send Email Hook example", () => {
   it("builds verify URLs with token_hash, type, and redirect_to", () => {
@@ -231,17 +236,65 @@ describe("Supabase Auth Send Email Hook example", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("returns non-200 on send failures", async () => {
-    const client = {
-      messages: {
-        send: vi.fn(async () => {
-          throw new Error("Samva send failed");
-        }),
-      },
-    } satisfies SamvaClient;
-    const handler = createSendEmailHookHandler({ client, env });
+  it("posts the rendered email to Samva with the API key only in its header", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({ id: "msg_123" }, { status: 201 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const handler = createSendEmailHookHandler({ client: createSamvaClient(apiKey), env });
 
-    const response = await handler(signedRequest(fixture("signup")));
-    expect(response.status).toBe(500);
+    expect((await handler(signedRequest(fixture("signup")))).status).toBe(200);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe("https://api.samva.dev/v1/messages");
+    expect(init).toMatchObject({
+      method: "POST",
+      headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
+      redirect: "error",
+    });
+    expect(init?.body).not.toContain(apiKey);
+    expect(JSON.parse(init?.body as string)).toEqual({
+      channel: "email",
+      to: [{ email: "ada@example.com" }],
+      email: {
+        subject: "Confirm your email",
+        html: expect.stringContaining("project-ref.supabase.co"),
+        text: expect.stringContaining("project-ref.supabase.co"),
+      },
+    });
+  });
+
+  it.each([
+    ["a refusal", async () => Response.json({ message: `refused ${apiKey}` }, { status: 422 })],
+    ["a network failure", async () => Promise.reject(new TypeError(`failed ${apiKey}`))],
+  ])("returns 502 after %s without exposing its details", async (_name, reply) => {
+    vi.stubGlobal("fetch", vi.fn<typeof globalThis.fetch>(reply));
+    const client = createSamvaClient(apiKey);
+    const input = {
+      to: [{ email: "ada@example.com" }],
+      channel: "email",
+      email: { subject: "Hi", html: "<p>Hi</p>", text: "Hi" },
+    } as const;
+    const error = await client.messages.send(input).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(SamvaSendError);
+    expect(inspect(error)).not.toContain(apiKey);
+
+    const response = await createSendEmailHookHandler({ client, env })(
+      signedRequest(fixture("signup")),
+    );
+    expect(response.status).toBe(502);
+    expect(await response.text()).toBe("send failed");
+  });
+
+  it("fails the hook when the second secure email-change send fails", async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({ id: "msg_123" }, { status: 201 }))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }));
+    vi.stubGlobal("fetch", fetch);
+    const handler = createSendEmailHookHandler({ client: createSamvaClient(apiKey), env });
+
+    expect((await handler(signedRequest(fixture("email_change_secure")))).status).toBe(502);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 });
