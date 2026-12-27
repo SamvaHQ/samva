@@ -3,7 +3,7 @@ import { defineTemplate } from "@samva/markup";
 import { Button, Email, Section } from "@samva/markup/email";
 import { jsonSchema } from "@samva/markup/input-schema";
 
-/** The canonical one-email starter entry. */
+/** The three-field welcome email used by the TSX cookbook. */
 export default defineTemplate({
   id: "welcome",
   schema: jsonSchema<{
