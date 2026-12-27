@@ -72,7 +72,8 @@ conditions (`===`, `!==`, `<`, `>`, `<=`, `>=`, `!`, `||`, `.length`), `.map` ov
 formatters, partials (functions from props to JSX in project files), literal conditional classes,
 and arithmetic inside formatter arguments and conditions.
 
-Rejected with a diagnostic: any call other than `fmt.*` and `.map`, statements in a body, other
+Rejected with a diagnostic: standalone `.filter`, arbitrary callbacks, calls outside the forms above,
+statements in a body, other
 imports, hooks, event handlers, `dangerouslySetInnerHTML`, class names built at run time, and a
 partial that renders itself. Read an optional field only inside a guard. Locale and time zone are
 send options (`locale`, `timeZone`), not schema fields, and `fmt` reads them implicitly.

@@ -26,14 +26,18 @@ contacts, messages and events, inbound email, templates, campaigns, webhooks,
 usage, and readiness data. The MCP surface does not expose billing status,
 entitlements, or billing-portal actions.
 
-Webhook signing secrets can be retrieved again with `webhooks_get_secret`,
-`samva webhooks secret <webhook-id>`, or the SDK's
-`client.webhooks.getSecret({ id })`. The native Effect equivalent is
+If you lose a webhook signing secret, use a protected environment with
+`webhooks:update` to read it again. Use `samva webhooks secret <webhook-id>`
+or the SDK's `client.webhooks.getSecret({ id })`. The native Effect equivalent is
 `Webhooks.getSecret({ id })` from `samva/effect/webhooks`; its `secret` is
-`Redacted`. The SDK and CLI return `secret`, `createdAt`, and
-`previousExpiresAt`; MCP returns `webhookId` and `signingSecret`. Reading the
-secret requires `webhooks:update` permission. Treat the result as a credential:
-keep it out of prompts, logs, and evidence files.
+`Redacted`. The SDK and CLI return `secret`, `createdAt` and `previousExpiresAt`.
+
+OAuth connections do not offer `webhooks_get_secret`. An authorized API-key
+connection can return `webhookId` and `signingSecret` through that tool. Keep
+the value out of chat, logs and evidence files. If you lack permission, ask
+an authorized administrator to put the secret directly into protected
+storage. Rotate only to replace a secret. Deliveries carry both signatures
+for 24 hours after rotation, so update the receiver within that window.
 
 `samva webhooks secret --json` returns those fields inside `data`. API-key
 secrets are shown once, on create or rotation; reading an API key does not

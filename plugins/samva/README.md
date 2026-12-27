@@ -33,6 +33,9 @@ retryable sends, and follow the revision-safe workflow for template edits.
 Both manifests load `skills/samva/SKILL.md` and its eight references. See
 [`provenance.json`](./provenance.json) for the pinned source commit, public
 skill archive, version, and digests of the skill snapshot in this package.
+The hosted archive can change independently. Compare its SHA-256 digest
+before substituting it for the bundled skill. If the digests differ, keep
+the nine bundled files together.
 
 ## Public documentation
 
@@ -118,5 +121,3 @@ namespace, with `mailboxAddress` naming their personal mailbox. `namespaces.crea
 portal links; the URL holds a credential and is returned only on create. Non-send mailbox actions
 carry `handoff`, `{ reason }` for a hand-off and `null` otherwise. `email.removeDomain` types its
 `409` and `429` responses.
-
-The bundled skill is the immutable snapshot identified in `provenance.json`.

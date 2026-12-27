@@ -9,6 +9,8 @@ Run code on a mailbox event with an agent's `events` handlers; docs:
 <https://samva.dev/docs/agents/code#event-handlers>. `samva/agent` needs `effect` at runtime:
 `samva agents init` adds it, and an existing project installs it with `bun add samva effect`.
 
+Replace the sample endpoint ID with the one from the selected mailbox.
+
 ```typescript
 import { defineAgent } from "samva/agent";
 
@@ -16,11 +18,11 @@ export default defineAgent({
   manifest: {
     name: "Acknowledger",
     version: "1.0.0",
-    endpointIds: ["mbe_..."],
+    endpointIds: ["mbxep_0000000000000000"],
     integrations: [],
     eventTriggers: [],
     policy: { presets: [], rules: [] },
-    model: "standard",
+    model: "auto",
     reasoning: "auto",
     workingHours: null,
     takeoverTimeoutMinutes: 30,
