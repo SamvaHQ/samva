@@ -14,6 +14,9 @@ when you want to attach the callback fragments yourself.
   `templates.organizationInvitation`.
 - Missing credentials, an empty recipient, or an empty HTML body fail loudly
   before any send.
+- Choose a default sender before enabling callbacks. Forward the full request
+  when injecting a client. Samva callbacks disable open and click tracking
+  and set `mailboxHistory.visibility` to `"off"` for every trigger.
 
 `@samva/better-auth` owns callback wiring and rendering only. Samva owns
 delivery, templates, events, and visibility. Keep the API key on the server.

@@ -106,7 +106,12 @@ describe("@samva/better-auth", () => {
       expect(await request.json()).toMatchObject({
         to: [{ email: user.email }],
         channel: "email",
-        email: { subject: "Verify your email" },
+        email: {
+          subject: "Verify your email",
+          html: expect.stringContaining('href="https://app.example.com/verify"'),
+          tracking: { opens: false, clicks: false },
+        },
+        mailboxHistory: { visibility: "off" },
       });
     } finally {
       vi.unstubAllGlobals();
@@ -191,6 +196,7 @@ describe("@samva/better-auth", () => {
       subject: "Confirm address",
       html: "<p>new@example.com</p>",
       text: "new@example.com",
+      tracking: { opens: false, clicks: false },
     });
   });
 
@@ -242,6 +248,12 @@ describe("@samva/better-auth", () => {
       "magic@example.com",
       "invite@example.com",
     ]);
+    for (const call of calls) {
+      expect(call).toMatchObject({
+        mailboxHistory: { visibility: "off" },
+        email: { tracking: { opens: false, clicks: false } },
+      });
+    }
     expect(calls.at(-1)?.email.html).toContain(
       "https://app.example.com/organization/accept-invitation?id=inv_123",
     );

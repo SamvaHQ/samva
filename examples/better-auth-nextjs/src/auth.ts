@@ -8,6 +8,8 @@ if (!apiKey) {
   throw new Error("SAMVA_API_KEY is not set.");
 }
 
+const samva = createClient({ apiKey });
+
 export const auth = betterAuth(
   withSamva(
     {
@@ -17,7 +19,17 @@ export const auth = betterAuth(
       },
     },
     {
-      client: createClient({ apiKey }),
+      // Keep the same privacy settings when installed with @samva/better-auth 0.20.0.
+      client: {
+        messages: {
+          send: (input) =>
+            samva.messages.send({
+              ...input,
+              email: { ...input.email, tracking: { opens: false, clicks: false } },
+              mailboxHistory: { visibility: "off" },
+            }),
+        },
+      },
       appUrl: process.env.BETTER_AUTH_URL!,
       plugins: {
         emailOTP: true,

@@ -35,6 +35,7 @@ test("a new account can request an email verification code", async () => {
   expect(await message.json()).toMatchObject({
     channel: "email",
     to: [{ email }],
-    email: { html: expect.stringMatching(/\d{6}/) },
+    email: { html: expect.stringMatching(/\d{6}/), tracking: { opens: false, clicks: false } },
+    mailboxHistory: { visibility: "off" },
   });
 });
