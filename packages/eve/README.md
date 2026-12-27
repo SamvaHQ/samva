@@ -10,11 +10,26 @@ Mount Samva's mailbox tools and customer-message instructions in an Eve agent. T
 npm install @samva/eve eve ai chat samva @chat-adapter/state-memory
 ```
 
-Set `SAMVA_API_KEY`, `SAMVA_MAILBOX_ID`, and `SAMVA_WEBHOOK_SECRET` in the Vercel project before deploying or running a build. Eve evaluates the extension during the build, so all three variables must be available at build time for the target environment. Point the mailbox's `mailbox.message.received` webhook at `/eve/v1/samva` on the agent deployment.
+For the bundled channel, choose your project’s public HTTPS URL or reserve a
+tunnel first. Point the selected mailbox’s `mailbox.message.received` webhook
+at `/eve/v1/samva` on that host. Keep the signing `secret` from creation.
+If the installation already supplied the webhook, verify the URL and reuse it.
 
-`SAMVA_WEBHOOK_SECRET` exists only after you create the mailbox webhook. The create response holds its `secret`; `GET /v1/webhooks/{id}/secret` and the MCP tool `webhooks_get_secret` return it later. The bundled channel needs a public URL.
+Set `SAMVA_API_KEY`, `SAMVA_MAILBOX_ID` and `SAMVA_WEBHOOK_SECRET` in the
+target environment before you build or deploy. Eve evaluates the extension
+during the build. Restart local development or rebuild the deployment after
+changing the settings. See the [deployment guide](https://github.com/SamvaHQ/samva/blob/main/cookbooks/vercel.md).
 
-Before running the agent, create a mailbox-scoped API key for it and give that key the approval rule `{ match: { effect: "write" }, atLeast: "person" }`. A person sets the rule while signed in, or an organization-wide API key sets it on the agent's key (`policies.setPolicy`, `PUT /v1/policies/apiKey/{id}`). The agent's own key cannot set or lift its rule, and it can never approve or deny a send. In a test conversation, verify the reply returns `approvalRequired` and review it in the dashboard. See the [mailbox approval setup](https://github.com/SamvaHQ/samva/blob/main/cookbooks/mailboxes.md). A reply that stays `queued` has a `waitReason` or `problem.code` on its receipt, for example `onboarding-review` while a new organization's email onboarding review is pending. Check with `samva email review status`. See [A send that stays queued](https://samva.dev/docs/mailboxes/approvals#a-send-that-stays-queued).
+To recover the signing secret, use a protected server with `webhooks:update`
+and call `GET /v1/webhooks/{id}/secret` or `client.webhooks.getSecret({ id })`.
+MCP’s `webhooks_get_secret` needs an authorized API-key connection. OAuth
+connections cannot retrieve it. If you lack permission, have an administrator
+put the value directly into secret storage. Keep it out of chat and logs.
+Rotate only to replace a secret. The previous secret remains valid for
+[24 hours](https://samva.dev/docs/platform/webhook-events#delivery).
+API key secrets cannot be read back.
+
+Before running the agent, create a mailbox-scoped API key for it and give that key the approval rule `{ match: { effect: "write" }, atLeast: "person" }`. An organization owner or admin sets the rule while signed in or uses a separate, full-access organization-wide key with owner or admin authority (`policies.setPolicy`, `PUT /v1/policies/apiKey/{id}`). The agent's own key cannot set or lift its rule, and it can never approve or deny a send. In a test conversation, verify the reply returns `approvalRequired` and review it in the dashboard. See the [mailbox approval setup](https://github.com/SamvaHQ/samva/blob/main/cookbooks/mailboxes.md). A reply that stays `queued` has a `waitReason` or `problem.code` on its receipt, for example `onboarding-review` while a new organization's email onboarding review is pending. Check with `samva email review status`. See [A send that stays queued](https://samva.dev/docs/mailboxes/approvals#a-send-that-stays-queued).
 
 ```ts
 // agent/extensions/samva.ts

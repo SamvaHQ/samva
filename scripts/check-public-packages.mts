@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, posix, resolve } from "node:path";
 
 type Manifest = {
   readonly name: string;
@@ -186,6 +186,16 @@ try {
       const textFiles = contents.filter((path) => /\.(?:[cm]?[jt]s|json|md)$/.test(path));
       for (const path of textFiles) {
         const text = await readFile(join(temp, path), "utf8");
+        if (path.endsWith(".md")) {
+          // A source-relative example or cookbook can disappear when npm packs a subdirectory.
+          for (const match of text.matchAll(/\]\((\.{1,2}\/[^\s)#?]+)/g)) {
+            const target = posix.join(posix.dirname(path), match[1]!);
+            assert(
+              contents.includes(target),
+              `${tarball} has a missing link in ${path}: ${match[1]}`,
+            );
+          }
+        }
         assert(
           ![...repositoryPaths].some((repositoryPath) => text.includes(repositoryPath)),
           `${tarball} embeds the build checkout path in ${path}`,

@@ -111,9 +111,9 @@ before composing multiple adapters.
 
 ## More examples
 
-- [Samva + Email SDK cookbook](../../cookbooks/email-sdk.md)
-- [React Email rendering cookbook](../../cookbooks/react-email.md)
+- [Samva + Email SDK cookbook](https://github.com/SamvaHQ/samva/blob/main/cookbooks/email-sdk.md)
+- [React Email rendering cookbook](https://github.com/SamvaHQ/samva/blob/main/cookbooks/react-email.md)
 
 ## License
 
-[MIT](../../LICENSE)
+[MIT](./LICENSE)

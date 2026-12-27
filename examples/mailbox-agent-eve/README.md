@@ -8,6 +8,10 @@ webhook channel, and a rule on the agent's Samva key decides which replies wait 
 Samva delivers each received message to `/eve/v1/samva` on your deployment. The channel verifies
 the signature, starts one Eve turn for the message, and the agent calls a tool to answer.
 
+Start with the [offline proof](#run-the-proof). If you already have a mailbox and webhook,
+check their ID and destination before reusing them. WhatsApp needs a paid plan, a shared
+mailbox and a number your business has connected.
+
 ## Layout
 
 - `agent/extensions/samva.ts` mounts `@samva/eve` with the mailbox key, the mailbox id, and the
@@ -45,8 +49,8 @@ builds, and a missing one fails the build with its name.
   and a key with no rule sends whatever the agent submits.
 - **Start with a person approving every send.** Give the agent a mailbox-scoped key whose policy is
   `{ match: { effect: "write" }, atLeast: "person" }`. A reply then returns
-  `state: "approvalRequired"`, and nothing is sent until a person approves it in the dashboard or
-  with `samva login` in the CLI. A person, or an organization-wide API key, sets the rule; the
+  `state: "approvalRequired"`, and nothing is sent until an eligible reviewer approves it.
+  Review the original action in the dashboard or signed-in CLI. A signed-in administrator sets the rule. The
   agent's own key cannot set or lift it, and no API key can approve a send. See the
   [mailboxes cookbook](../../cookbooks/mailboxes.md).
 - **Mail is untrusted data.** The extension's instructions tell the model to answer a customer
@@ -72,7 +76,7 @@ builds, and a missing one fails the build with its name.
 
 Start with every reply held. When you trust the drafts, replace the key's rule with Auto, where a
 model checks each reply against your instructions. Sign in as a person who administers the key, or
-use an organization-wide key; the agent's own key cannot change its rule.
+use a separate full-access, organization-wide key owned by an owner or admin. The agent cannot change its own rule.
 
 ```sh
 samva login
@@ -92,20 +96,17 @@ Try your own wording with questions you expect, and check each held reply's reas
 
 ## Run the proof
 
-From the repository root, install and build the workspace packages the example imports from
-`dist`, then run the example's checks from its directory:
+Use Node.js 24 or newer and Bun. In a standalone copy of this directory, install
+the declared packages and run the signed fixtures before connecting any account.
 
 ```sh
 bun install
-bun run build
-cd examples/mailbox-agent-eve
 bun run typecheck
 bun run test
-SAMVA_API_KEY=samva_sk_test_x SAMVA_MAILBOX_ID=mbx_x SAMVA_WEBHOOK_SECRET=whsec_x \
-  ANTHROPIC_API_KEY=x bun run build:agent
 ```
 
-Building and testing need Node.js 24 or newer.
+In a workspace checkout, run `bun install` and `bun run build` at the repository
+root first. Then run the typecheck and tests from `examples/mailbox-agent-eve`.
 
 `tests/turn.test.ts` builds this agent, starts it, and posts signed deliveries to it. Local stand-ins
 answer for Samva and the model provider, so nothing leaves your machine. The tests cover the reply
@@ -115,19 +116,23 @@ Auto decides.
 
 ## Run it locally
 
-Start the server (Node.js 24 or newer):
-
-```sh
-SAMVA_API_KEY=samva_sk_test_... \
-SAMVA_MAILBOX_ID=mbx_... \
-SAMVA_WEBHOOK_SECRET=whsec_... \
-ANTHROPIC_API_KEY=sk-ant-... \
-bun run dev
-```
-
-Expose the server with a tunnel and create a webhook for the mailbox that points at
-`<tunnel URL>/eve/v1/samva`. Send the mailbox an email, then approve or deny the held reply in the
-dashboard.
+1. Reserve a public HTTPS tunnel URL that forwards to your local Eve port. Keep
+   the server stopped until its environment is ready. If you have an existing URL,
+   check it still points to this local project.
+2. In a signed-in administrator session, [prepare the mailbox and key](../../cookbooks/mailboxes.md#create-a-mailbox-and-a-scoped-key).
+   Hold every write for a person. Use a test mailbox that does not receive customer mail.
+3. Create a `mailbox.message.received` webhook restricted to that mailbox at
+   `<tunnel URL>/eve/v1/samva`. For an existing webhook verify the URL, event and
+   mailbox. [Recover the secret](../../cookbooks/eve.md#install) if necessary.
+4. Put the scoped key, mailbox ID, webhook secret and model key in the private
+   server environment shown [above](#environment). Run `bun run dev`. If you
+   change an environment value, restart Eve. If the tunnel changes, update the
+   webhook URL before testing again.
+5. For a live check, use a message from an account you control. Check the signed
+   delivery and the held reply in the dashboard. Compare the intended recipient,
+   channel and text. Leave it held or deny it to finish without sending a reply.
+   No delivery suggests checking the route and mailbox. A signature failure
+   calls for checking the secret for this exact endpoint.
 
 To answer WhatsApp from the same mailbox, add a number your organization has connected as an
 endpoint on it
@@ -136,9 +141,9 @@ WhatsApp needs a paid plan, and free-form text needs an open 24-hour service win
 
 ## Deploy to Vercel
 
-See the [Vercel cookbook](../../cookbooks/vercel.md): deploy this directory with `eve deploy`,
-connect Samva with Add to Vercel or with a key and webhook you create yourself, and add a Redis
-server for shared state.
+[Link the project and connect Samva](../../cookbooks/vercel.md#deploy-the-agent)
+before deploying. Add Redis for shared state, check the target environment
+and then run the deployment from this directory.
 
 ## Change the model
 
