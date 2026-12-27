@@ -88,9 +88,9 @@ no card and includes one mailbox; WhatsApp is on paid plans.
 - `cookbooks/*.md` — documentation-first, copy-pasteable recipes.
 - `plugins/*` — coding-agent plugins and public documentation.
 
-The integrations support the current Samva SDK minor while Samva is 0.x. They require
-`samva@^0.73.0` as a peer. The examples use the same range, and standalone import maps pin
-`samva@0.73.0`.
+The integrations support the current Samva SDK minor while Samva is 0.x.
+They require `samva@^0.73.0` as a peer.
+Every example that uses the SDK uses the same range.
 
 Each example declares the integration version it needs from npm so you can copy it out of this
 repository. Inside the repository, Bun uses the root `overrides` to link the five integrations

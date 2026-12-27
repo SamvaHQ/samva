@@ -1,9 +1,11 @@
 # Supabase Auth Send Email Hook with Samva
 
 This example runs a Supabase Edge Function for the Supabase Auth Send Email Hook.
-Supabase signs each hook request with Standard Webhooks headers, the function
-verifies the raw request body, renders a small React Email template, and sends it
-with `samva.messages.send`.
+Supabase signs each hook request with Standard Webhooks headers.
+The function verifies the raw request body and renders a React Email template.
+It uses Deno's built-in `fetch` to send a `POST` request to
+`https://api.samva.dev/v1/messages` with `x-api-key` and `Content-Type: application/json` headers.
+No Samva SDK is required.
 
 Samva does not take a `from` value in the send call. Configure your verified
 sender in Samva; the hook only supplies the recipient, subject, HTML, and text.
@@ -51,13 +53,16 @@ user JWT exists.
 supabase functions serve send-email --no-verify-jwt
 ```
 
-A successful hook returns an empty `200`. Signature failures return `401`; send
-failures return non-200 so Supabase treats the hook as failed.
+A successful hook returns an empty `200`.
+Invalid signatures return `401`.
+If Samva rejects the send or is unreachable, the hook returns `502` with the
+body `send failed` and never exposes Samva's response.
+Other dispatch errors, such as an unsupported action or a missing Supabase Auth
+URL, return `500`.
 
 ## Test
 
-The test suite signs fixture payloads locally and uses a mocked Samva client. It
-does not send network requests.
+The tests run offline, sign fixture payloads locally, and stub `fetch`.
 
 ```sh
 bun run test
