@@ -20,6 +20,7 @@ export const actions = {
     const name = getField(formData, "name");
     const email = getField(formData, "email");
     const message = getField(formData, "message");
+    const values = { name, email, message };
 
     if (
       !isEmail(email) ||
@@ -30,23 +31,24 @@ export const actions = {
     ) {
       return fail(400, {
         error: "Check your email and enter a message of up to 4,000 characters.",
-        values: { name, email, message },
+        values,
       });
     }
 
-    if (!CONTACT_TO || !SAMVA_FROM) return fail(503, { error: "Contact form not configured." });
+    if (!CONTACT_TO || !SAMVA_FROM)
+      return fail(503, { error: "Contact form not configured.", values });
     if (Date.now() < nextSubmission)
-      return fail(429, { error: "Please wait a moment and try again." });
+      return fail(429, { error: "Please wait a moment and try again.", values });
     nextSubmission = Date.now() + 10_000;
     try {
       await getSamva().messages.send({
         from: { email: SAMVA_FROM },
         to: [{ email: CONTACT_TO }],
         channel: "email",
-        email: buildContactEmail({ name, email, message }),
+        email: buildContactEmail(values),
       });
     } catch {
-      return fail(502, { error: "Unable to submit the enquiry. Try again later." });
+      return fail(502, { error: "Unable to submit the enquiry. Try again later.", values });
     }
 
     return { success: true };

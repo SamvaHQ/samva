@@ -5,6 +5,8 @@ import { POST as astroPost } from "../examples/astro-email/src/pages/api/send";
 import hono from "../examples/hono-cloudflare-workers/src/index";
 import { POST as nextPost } from "../examples/nextjs-transactional/app/api/send/route";
 import { sendContactEmail } from "../examples/nextjs-transactional/app/contact/actions";
+import { POST as sveltePost } from "../examples/sveltekit-transactional/src/routes/api/send/+server";
+import { actions as svelteActions } from "../examples/sveltekit-transactional/src/routes/contact/+page.server";
 import { submitContact } from "../examples/tanstack-start-transactional/src/functions/submit-contact.server";
 import { Route as tanstackRoute } from "../examples/tanstack-start-transactional/src/routes/api/send";
 
@@ -22,6 +24,8 @@ const { send, env } = vi.hoisted(() => ({
 vi.mock("../examples/nextjs-transactional/lib/samva", () => ({ samva: { messages: { send } } }));
 vi.mock("../examples/astro-email/src/lib/samva", () => ({ samva: { messages: { send } } }));
 vi.mock("astro:env/server", () => env);
+vi.mock("$app/env/private", () => env);
+vi.mock("#lib/server/samva", () => ({ getSamva: () => ({ messages: { send } }) }));
 // Run the framework entry points with their actual validators and handlers, without a dev server.
 vi.mock("astro:actions", () => ({
   ActionError: class extends Error {
@@ -130,6 +134,39 @@ test("the public form sends a bounded enquiry to the business, never the visitor
 });
 
 const formFields = { ...contact, subject: "Visiting hours" };
+
+test("SvelteKit rejects unauthorized or redirected requests before sending", async () => {
+  const post = async (request: Request) =>
+    sveltePost({ request } as Parameters<typeof sveltePost>[0]);
+  const fields = { ...formFields, to: env.CONTACT_TO };
+  await expect(post(makeRequest(fields, false))).rejects.toMatchObject({ status: 401 });
+  await expect(post(makeRequest(null))).rejects.toMatchObject({ status: 400 });
+  await expect(post(makeRequest({ ...fields, to: contact.email }))).rejects.toMatchObject({
+    status: 403,
+  });
+  expect(send).not.toHaveBeenCalled();
+  expect((await post(makeRequest(fields))).ok).toBe(true);
+  expect(send).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ from: { email: env.SAMVA_FROM }, to: [{ email: env.CONTACT_TO }] }),
+  );
+});
+
+test("SvelteKit returns the visitor's fields after a failed or rate-limited enquiry", async () => {
+  const values = { ...contact, name: "Lee" };
+  const submit = () => {
+    const request = new Request("https://site.example/contact", {
+      method: "POST",
+      body: new URLSearchParams({ ...values, to: contact.email }),
+    });
+    return svelteActions.default({ request } as Parameters<typeof svelteActions.default>[0]);
+  };
+  send.mockRejectedValueOnce(new Error("private provider detail"));
+  expect(await submit()).toMatchObject({ status: 502, data: { values } });
+  expect(await submit()).toMatchObject({ status: 429, data: { values } });
+  expect(send).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ from: { email: env.SAMVA_FROM }, to: [{ email: env.CONTACT_TO }] }),
+  );
+});
 
 test("Astro validates the form before sending an enquiry", async () => {
   await expect(astroActions.send({ ...formFields, email: "invalid" })).rejects.toThrow();
