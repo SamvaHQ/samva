@@ -59,7 +59,7 @@ export const createOnboardingAgent = (
         { match: { tool: "samva.email_senders_add" }, atLeast: "person" },
       ],
     },
-    model: "standard",
+    model: "auto",
     reasoning: "auto",
     workingHours: null,
     takeoverTimeoutMinutes: 30,
