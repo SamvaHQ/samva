@@ -33,6 +33,7 @@ export const handleEvent = async (
   if (event.type !== "mailbox.message.received") return;
 
   const received = parseReceivedMessage(event.data);
+  if (received === "unsupported-channel") return;
   if (received === undefined) throw new Error(`Malformed ${event.type} event ${event.id}`);
   if (received.channel === "email" && isAutomatedSender(received.fromAddress)) {
     log(`skipped ${received.messageId}: automated sender`);

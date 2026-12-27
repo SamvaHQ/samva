@@ -13,11 +13,11 @@ export default defineAgent({
     name: "Reply agent",
     version: "1.0.0",
     // Replace with the mailbox endpoint id the module serves.
-    endpointIds: ["mbe_..."],
+    endpointIds: ["mbxep_0000000000000000"],
     integrations: [],
     eventTriggers: [],
     policy: { presets: [], rules: [{ match: { effect: "write" }, atLeast: "person" }] },
-    model: "standard",
+    model: "auto",
     reasoning: "auto",
     workingHours: null,
     takeoverTimeoutMinutes: 30,
@@ -26,6 +26,7 @@ export default defineAgent({
   events: {
     "mailbox.message.received": async (event, ctx) => {
       const received = parseReceivedMessage(event.data);
+      if (received === "unsupported-channel") return;
       if (received === undefined) throw new Error(`Malformed event ${event.id}`);
 
       const text = composeReply(received);

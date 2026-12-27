@@ -188,16 +188,31 @@ test("does not save the cursor when the reply fails", async () => {
   assert.deepEqual(saved, []);
 });
 
-test("skips automated senders but still advances the cursor", async () => {
-  const { client, replies } = createHarness([
-    of(received("evt_1", { from: { address: "no-reply@example.com" } })),
-  ]);
+test.each([
+  ["automated sender", { from: { address: "no-reply@example.com" } }],
+  ["SMS", { channel: "sms" }],
+  ["unknown channel", { channel: "other" }],
+] as const)("skips %s without replying", async (_, message) => {
+  const { client, replies } = createHarness([of(received("evt_1", message))]);
   const { store, saved } = memoryStore();
 
   await runMailboxAgent(client, { mailboxId: "mbx_01", store, log: () => {} });
 
   assert.equal(replies.length, 0);
   assert.deepEqual(saved, ["cursor-evt_1"]);
+});
+
+test("keeps a malformed email at the current cursor for investigation", async () => {
+  const { client, replies } = createHarness([
+    of(received("evt_1", { channel: "email", from: null })),
+  ]);
+  const { store, saved } = memoryStore();
+  await assert.rejects(
+    runMailboxAgent(client, { mailboxId: "mbx_01", store, log: () => {} }),
+    /Malformed/,
+  );
+  assert.deepEqual(saved, []);
+  assert.equal(replies.length, 0);
 });
 
 const whatsapp = (id: string): MailboxEvent =>

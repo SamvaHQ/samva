@@ -93,6 +93,18 @@ test("replies to the received message", async () => {
   assert.deepEqual(logs, ["approvalRequired mbxact_01"]);
 });
 
+test("acknowledges a future channel without sending or retrying", async () => {
+  const client = createTestClient();
+  const { ctx } = context(client);
+  await runAgent(agent, ctx).event(
+    mailboxEvent({
+      mailboxId: "mbx_01",
+      message: { id: "msg_01", channel: "other" },
+    }),
+  );
+  assert.equal(client.calls.length, 0);
+});
+
 test("does not reply to an automated sender", async () => {
   const client = createTestClient();
   const { ctx } = context(client);

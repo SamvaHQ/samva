@@ -220,16 +220,15 @@ test("fails loudly when the reply request fails for another reason", async () =>
   );
 });
 
-test("never runs a turn for an automated sender", async () => {
+test.each([
+  ["automated sender", { from: { address: "no-reply@example.com" } }],
+  ["SMS", { channel: "sms" }],
+  ["unknown channel", { channel: "other" }],
+] as const)("skips %s without replying", async (_, message) => {
   const { samva, replies } = samvaHarness();
   const model = modelPlaying(toolCall("reply_to_customer", { text: "Hello" }));
 
-  await handleEvent(
-    samva,
-    received({ from: { address: "no-reply@example.com" } }),
-    config(model),
-    () => {},
-  );
+  await handleEvent(samva, received(message), config(model), () => {});
 
   assert.equal(model.doGenerateCalls.length, 0);
   assert.equal(replies.length, 0);
