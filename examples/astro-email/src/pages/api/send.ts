@@ -1,55 +1,23 @@
 import type { APIRoute } from "astro";
-import { z } from "astro/zod";
+import { SAMVA_SEND_TOKEN } from "astro:env/server";
 
-import { escapeHtml } from "../../lib/html";
-import { samva } from "../../lib/samva";
+import { contactInput, sendContact } from "../../lib/contact";
 
 export const prerender = false;
 
-const emailInput = z.email();
-
 export const POST: APIRoute = async ({ request }) => {
-  let body: unknown;
-
+  if (!SAMVA_SEND_TOKEN)
+    return Response.json({ error: "Send endpoint not configured" }, { status: 503 });
+  if (request.headers.get("authorization") !== `Bearer ${SAMVA_SEND_TOKEN}`) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const body: unknown = await request.json().catch(() => null);
+  const parsed = contactInput.strict().safeParse(body);
+  if (!parsed.success) return Response.json({ error: "Invalid contact fields" }, { status: 400 });
   try {
-    body = await request.json();
+    const receipt = await sendContact(parsed.data);
+    return Response.json({ ok: true, id: receipt.id });
   } catch {
-    return Response.json({ error: "Expected a JSON request body." }, { status: 400 });
+    return Response.json({ error: "Unable to accept the enquiry." }, { status: 502 });
   }
-
-  if (
-    typeof body !== "object" ||
-    body === null ||
-    !("email" in body) ||
-    !("subject" in body) ||
-    !("message" in body) ||
-    typeof body.email !== "string" ||
-    typeof body.subject !== "string" ||
-    typeof body.message !== "string" ||
-    !emailInput.safeParse(body.email).success ||
-    body.email.length === 0 ||
-    body.subject.length === 0 ||
-    body.message.length === 0
-  ) {
-    return Response.json(
-      { error: "email, subject, and message are required string fields." },
-      { status: 400 },
-    );
-  }
-
-  try {
-    await samva.messages.send({
-      to: [{ email: body.email }],
-      channel: "email",
-      email: {
-        subject: body.subject,
-        html: `<p>${escapeHtml(body.message).replaceAll("\n", "<br />")}</p>`,
-        text: body.message,
-      },
-    });
-  } catch {
-    return Response.json({ error: "Failed to send email." }, { status: 502 });
-  }
-
-  return Response.json({ ok: true });
 };

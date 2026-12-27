@@ -6,52 +6,55 @@ with `output: "server"` so the same app can run on Cloudflare Workers.
 
 ## Setup
 
+Run these commands in `examples/astro-email` with Bun installed.
+
 ```sh
 bun install
-cp examples/astro-email/.dev.vars.example examples/astro-email/.dev.vars
+bun run typecheck
+cp .dev.vars.example .dev.vars
 ```
 
-Add your `SAMVA_API_KEY` to `.dev.vars`. Samva sends from the verified sender
-configured on your account, so make sure your Samva account has a verified email
-sender or domain before testing real delivery.
+Keep `.dev.vars` private. Set `SAMVA_API_KEY` to a server key with `email:send`
+and `SAMVA_FROM` to a ready email address that key can use. Set `CONTACT_TO`
+to a team inbox you control. Generate a separate random `SAMVA_SEND_TOKEN`
+for trusted callers and keep it out of client code. Never use the API key as
+the route token.
 
 ## Run locally
 
-From the repository root:
-
 ```sh
-bun run --filter astro-email-samva dev
+bun run dev
 ```
 
-Or run through Wrangler from the example directory:
+Open `http://localhost:4321/`. Submitting the form sends a real enquiry
+to `CONTACT_TO`. The visitor address appears in the body. The fixed subject
+and destination come from the server. The ten-second cooldown only covers
+one running instance. Add shared rate limits and abuse checks before exposing
+the form publicly.
+
+## Check the protected endpoint
+
+A request without the bearer token should return `401` before any message
+is sent. For a real test, set `SAMVA_SEND_TOKEN` in the calling shell to the
+same private value as on the server.
+Send only the fields below. The server chooses the team inbox.
 
 ```sh
-cd examples/astro-email
-bun run wrangler:dev
+curl -i http://localhost:4321/api/send \
+  -H "Authorization: Bearer $SAMVA_SEND_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ada@example.com","subject":"Hours","message":"When do you open?"}'
 ```
 
-## Try the send flows
-
-Open the home page and submit the contact form. The form posts to the `send`
-Astro Action in `src/actions/index.ts`; the page reads the post-submit result
-with `Astro.getActionResult`.
-
-For the JSON path:
-
-```sh
-curl -X POST http://localhost:4321/api/send \
-  -H "content-type: application/json" \
-  -d '{"email":"ada@example.com","subject":"Hello from Astro","message":"This came from /api/send"}'
-```
-
-Bad input returns a `400` JSON response. Send failures return a non-2xx response
-or an Action error; the example never stubs a successful send.
+Invalid input returns `400`. A successful response confirms acceptance.
+Check the message in Samva for its delivery outcome before trying again.
+If the sender is rejected, check its readiness and the key's scope.
 
 ## Build
 
 ```sh
-bun run --filter astro-email-samva typecheck
-bun run --filter astro-email-samva build
+bun run typecheck
+bun run build
 ```
 
 The build script injects a placeholder key so Astro can validate the typed
@@ -69,3 +72,5 @@ Cloudflare import and adapter in `astro.config.mjs`, and copy `.env.example` to
 - `src/actions/index.ts` — form Action using Zod input validation.
 - `src/pages/index.astro` — progressive-enhancement contact form.
 - `src/pages/api/send.ts` — JSON endpoint alternative.
+
+Read the [integration guide](../../cookbooks/astro.md) for the request flow and setup details.

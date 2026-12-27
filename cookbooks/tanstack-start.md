@@ -45,200 +45,81 @@ Build the client inside a handler or another per-request callback.
 On Cloudflare Workers and other edge SSR runtimes, `process.env` is injected per
 request. A module-scope `process.env.SAMVA_API_KEY` read can be `undefined`.
 
+Choose a [ready sender](https://samva.dev/docs/channels/email/send-an-email) for the
+organization behind `SAMVA_API_KEY`. Set `SAMVA_FROM` to that bare address and `CONTACT_TO`
+to the team inbox. Generate a separate `SAMVA_SEND_TOKEN` for the trusted HTTP client.
+Keep all four values on the server. The token authorizes this endpoint only. Never put
+the token or the Samva key into the form, a public environment variable or a client bundle.
+
 ## Send from a server function
 
-Use a server function for app-owned mutations such as contact forms, invitations,
-and transactional sends from your UI.
+In `src/functions/send-email.ts`, let the server function validate the form
+before passing it to the server-only sender.
 
 ```ts
-// src/functions/send-email.ts
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { getSamva } from "~/lib/samva";
+import { submitContact } from "./submit-contact.server";
 
 const sendEmailInput = z.object({
-  to: z.string().email(),
-  subject: z.string().min(1),
-  message: z.string().min(1),
+  email: z.string().email().max(254),
+  subject: z.string().trim().min(1).max(160),
+  message: z.string().trim().min(1).max(4000),
 });
-
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 
 export const sendEmail = createServerFn({ method: "POST" })
   .validator(sendEmailInput)
-  .handler(async ({ data }) => {
-    const samva = getSamva();
-    const html = `<p>${escapeHtml(data.message).replaceAll("\n", "<br />")}</p>`;
-
-    await samva.messages.send({
-      to: [{ email: data.to }],
-      channel: "email",
-      email: {
-        subject: data.subject,
-        html,
-        text: data.message,
-      },
-    });
-
-    return { ok: true };
-  });
+  .handler(({ data }) => submitContact(data));
 ```
 
-The handler context is `{ data, context, method, serverFnMeta }`.
-There is no `signal` field on that context.
-`validator()` accepts Standard Schema validators. Zod, Valibot, and ArkType all
-fit. This recipe uses Zod because it is common and direct.
-Older TanStack Start examples may show `.inputValidator()`.
-Current Start builds warn in favor of `.validator()`.
+Place the sender in `src/functions/submit-contact.server.ts`. Only server
+configuration selects the sender and destination.
 
-`samva.messages.send()` returns the decoded message and throws typed SDK errors.
-For a form flow, return your own small app response such as `{ ok: true }`.
-Return fields from the message only when your UI needs them.
+```ts
+import { getSamva } from "~/lib/samva";
 
-## Call it from a form
+// A per-instance burst limit for the demo. Use a shared rate limit in production.
+let nextSubmission = 0;
 
-```tsx
-// src/routes/index.tsx
-import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-
-import { sendEmail } from "~/functions/send-email";
-
-export function ContactForm() {
-  const send = useServerFn(sendEmail);
-  const [status, setStatus] = useState<"idle" | "sending" | "accepted">("idle");
-  const [error, setError] = useState<string | null>(null);
-
-  return (
-    <form
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const formElement = event.currentTarget;
-        const form = new FormData(formElement);
-
-        setStatus("sending");
-        setError(null);
-
-        try {
-          await send({
-            data: {
-              to: String(form.get("to") ?? ""),
-              subject: String(form.get("subject") ?? ""),
-              message: String(form.get("message") ?? ""),
-            },
-          });
-          setStatus("accepted");
-          formElement.reset();
-        } catch (err) {
-          setStatus("idle");
-          setError(err instanceof Error ? err.message : "Unable to send email");
-        }
-      }}
-    >
-      <input name="to" type="email" required />
-      <input name="subject" required />
-      <textarea name="message" required />
-      <button type="submit" disabled={status === "sending"}>
-        {status === "sending" ? "Sending..." : "Send"}
-      </button>
-      {error ? <p role="alert">{error}</p> : null}
-      {status === "accepted" ? <p>Message accepted by Samva.</p> : null}
-    </form>
-  );
+export async function submitContact(data: { email: string; subject: string; message: string }) {
+  const from = process.env.SAMVA_FROM;
+  const inbox = process.env.CONTACT_TO;
+  if (!from || !inbox) throw new Error("Contact form not configured.");
+  if (Date.now() < nextSubmission) throw new Error("Please wait a moment and try again.");
+  nextSubmission = Date.now() + 10_000;
+  await getSamva().messages.send({
+    from: { email: from },
+    to: [{ email: inbox }],
+    channel: "email",
+    email: {
+      subject: "New website enquiry",
+      text: `Website enquiry from ${data.email}\nTopic: ${data.subject}\n\n${data.message}`,
+    },
+  });
+  return { ok: true };
 }
 ```
 
-For multi-step or heavily validated forms, pair the same server function with
-`@tanstack/react-form`. The send boundary stays the same.
+Treat the submitted address as unverified contact information. The example sends one
+fixed notification to the configured inbox. A short per-instance cooldown limits bursts
+during local testing. Before exposing the form, add a shared rate limit and abuse checks
+at the application or edge. A server action can be called without the page.
+
+## Call it from a form
+
+In the [form component](../examples/tanstack-start-transactional/src/routes/index.tsx), bind `useServerFn(sendEmail)`.
+Pass `email`, `subject` and `message`. The address identifies the visitor, and their
+subject becomes a line of text inside the enquiry. Show success after the promise
+resolves. If submission fails, preserve the form and offer another attempt.
 
 ## Add a server route
 
-Use a server route when an external system needs to POST to your app.
-Use it also when you want a raw HTTP endpoint instead of server-function RPC.
-
-```ts
-// src/routes/api/send.ts
-import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
-
-import { getSamva } from "~/lib/samva";
-
-const sendRouteInput = z
-  .object({
-    to: z.string().email(),
-    subject: z.string().min(1),
-    html: z.string().min(1).optional(),
-    text: z.string().min(1).optional(),
-  })
-  .refine((value) => value.html || value.text, {
-    message: "html or text is required",
-  });
-
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-
-export const Route = createFileRoute("/api/send")({
-  server: {
-    handlers: {
-      POST: async ({ request }) => {
-        const sendToken = process.env.SAMVA_SEND_TOKEN;
-        if (!sendToken) {
-          return Response.json({ error: "Send endpoint token is not configured" }, { status: 500 });
-        }
-
-        if (request.headers.get("authorization") !== `Bearer ${sendToken}`) {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const payload = await request.json().catch(() => null);
-        const parsed = sendRouteInput.safeParse(payload);
-        if (!parsed.success) {
-          return Response.json({ error: "Invalid send payload" }, { status: 400 });
-        }
-
-        const body = parsed.data;
-        const text = body.text;
-        const html =
-          body.html ?? (text ? `<p>${escapeHtml(text).replaceAll("\n", "<br />")}</p>` : undefined);
-        const samva = getSamva();
-
-        await samva.messages.send({
-          to: [{ email: body.to }],
-          channel: "email",
-          email: {
-            subject: body.subject,
-            ...(html ? { html } : {}),
-            ...(text ? { text } : {}),
-          },
-        });
-
-        return Response.json({ ok: true });
-      },
-    },
-  },
-});
-```
-
-A server function is already an RPC endpoint.
-Keep the bearer-token check. Or replace it with your session middleware.
-Add rate limits before you accept production traffic.
-Do not rely on a UI route `beforeLoad` to protect a mutation.
-
-TanStack Start also exposes request and response helpers from
-`@tanstack/react-start/server`, such as `getRequestHeader()` and
-`setResponseStatus()`, when you need framework-managed response state.
+An external service can use the [POST handler](../examples/tanstack-start-transactional/src/routes/api/send.ts).
+It checks the server token, validates JSON and restricts `to` to `CONTACT_TO` before
+using the client. Test a missing token (`401`) and a different destination (`403`)
+before submitting to an inbox you control. See the
+[request and setup](../examples/tanstack-start-transactional).
 
 ## Render React Email
 
@@ -256,6 +137,7 @@ const html = await render(<WelcomeEmail name="Ada" />);
 const text = toPlainText(html);
 
 await getSamva().messages.send({
+  from: { email: process.env.SAMVA_FROM! },
   to: [{ email: "ada@example.com" }],
   channel: "email",
   email: { subject: "Welcome", html, text },
@@ -295,6 +177,7 @@ import { Effect } from "effect";
 import { Client, Email } from "samva/effect";
 
 const program = Email.send({
+  from: { email: process.env.SAMVA_FROM! },
   to: "ada@example.com",
   subject: "Hello",
   html: "<p>Hello</p>",
@@ -311,8 +194,9 @@ TanStack Start.
 called with `useServerFn`. Use a server route for raw HTTP integrations and
 external triggers.
 
-**Where is `from`?** `from` is optional. Omit it and Samva sends from the verified sender on
-your account.
+**Can I omit `from`?** The sample selects its sender explicitly. Elsewhere, only omit it if
+the [default or sole eligible sender](https://samva.dev/docs/channels/email/send-an-email#omit-from)
+is the one you intend. A hosted address by itself doesn't create a default.
 
 **Can I put the key in `VITE_SAMVA_API_KEY`?** No. `VITE_` variables are client
 visible. Use `process.env.SAMVA_API_KEY` from server-only code.

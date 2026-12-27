@@ -2,8 +2,6 @@
 
 Use the `samva` SDK from SvelteKit server code.
 Use form actions for in-app forms. Use `+server.ts` endpoints for JSON clients.
-Samva sends from the verified sender on your account.
-The `from` field is optional and defaults to that sender.
 
 ## Setup
 
@@ -17,12 +15,11 @@ Add React Email only when you want component templates:
 bun add react-email react react-dom
 ```
 
-Set a server-only key:
-
-```sh
-SAMVA_API_KEY=samva_sk_live_your_key_here
-SAMVA_SEND_TOKEN=replace-with-a-random-route-token
-```
+Choose a [ready sender](https://samva.dev/docs/channels/email/send-an-email) for the
+organization behind `SAMVA_API_KEY`. Set `SAMVA_FROM` to that bare address and `CONTACT_TO`
+to the team inbox. Generate a separate `SAMVA_SEND_TOKEN` for the trusted HTTP client.
+Keep all four values on the server. The token authorizes this endpoint only. Never put
+the token or the Samva key into the form, a public environment variable or a client bundle.
 
 Create a Samva client helper in `src/lib/server`.
 SvelteKit 3 no longer provides `$lib`. Map `#lib` in `package.json` and again
@@ -32,24 +29,24 @@ or the dev server. Modules under `src/lib/server` and `$app/env/private` are
 server-only by construction. Importing either from client code is a build
 error.
 
-```json
+```jsonc
 // package.json
 {
   "imports": {
-    "#lib/*": "./src/lib/*"
-  }
+    "#lib/*": "./src/lib/*",
+  },
 }
 ```
 
-```json
+```jsonc
 // tsconfig.json
 {
   "extends": "$app/tsconfig",
   "compilerOptions": {
     "paths": {
-      "#lib/*": ["./src/lib/*"]
-    }
-  }
+      "#lib/*": ["./src/lib/*"],
+    },
+  },
 }
 ```
 
@@ -66,6 +63,8 @@ const optionalSecret = (value: string | undefined): string | undefined =>
 export const variables = defineEnvVars({
   SAMVA_API_KEY: { schema: optionalSecret },
   SAMVA_SEND_TOKEN: { schema: optionalSecret },
+  SAMVA_FROM: { schema: optionalSecret },
+  CONTACT_TO: { schema: optionalSecret },
 });
 ```
 
@@ -86,164 +85,86 @@ export function getSamva(): SamvaClient {
 }
 ```
 
-Escape user-controlled strings before putting them in HTML:
-
-```ts
-const escapeHtml = (value: string): string =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-```
-
 ## Form action
 
-Use a form action for app-owned forms.
-It works without client JavaScript.
-You can progressively enhance it with `use:enhance`.
+Copy the [email helper](../examples/sveltekit-transactional/src/lib/contact-email.ts)
+into `src/lib/contact-email.ts`. It escapes visitor input in HTML and uses a
+fixed subject.
+
+Treat the submitted address as unverified contact information. The example sends one
+fixed notification to the configured inbox. A short per-instance cooldown limits bursts
+during local testing. Before exposing the form, add a shared rate limit and abuse checks
+at the application or edge. A server action can be called without the page.
+
+In `src/routes/contact/+page.server.ts`, post from
+[the contact form](../examples/sveltekit-transactional/src/routes/contact/+page.svelte) and return validation
+errors through `fail` so the visitor can correct them.
 
 ```ts
-// src/routes/contact/+page.server.ts
+import { CONTACT_TO, SAMVA_FROM } from "$app/env/private";
 import { fail } from "@sveltejs/kit";
 
+import { buildContactEmail } from "#lib/contact-email";
 import { getSamva } from "#lib/server/samva";
 
 import type { Actions } from "./$types";
 
-const escapeHtml = (value: string): string =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+const getField = (formData: FormData, field: string): string =>
+  String(formData.get(field) ?? "").trim();
 
-const field = (formData: FormData, name: string): string => String(formData.get(name) ?? "").trim();
+const isEmail = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+// A per-instance burst limit for the demo. Use a shared rate limit in production.
+let nextSubmission = 0;
 
 export const actions = {
   default: async ({ request }) => {
     const formData = await request.formData();
-    const email = field(formData, "email");
-    const message = field(formData, "message");
+    const name = getField(formData, "name");
+    const email = getField(formData, "email");
+    const message = getField(formData, "message");
 
-    if (!email || !message) {
-      return fail(400, { error: "Email and message are required." });
+    if (
+      !isEmail(email) ||
+      email.length > 254 ||
+      name.length > 100 ||
+      !message ||
+      message.length > 4000
+    ) {
+      return fail(400, {
+        error: "Check your email and enter a message of up to 4,000 characters.",
+        values: { name, email, message },
+      });
     }
 
-    await getSamva().messages.send({
-      to: [{ email }],
-      channel: "email",
-      email: {
-        subject: "Thanks for contacting us",
-        html: `<p>Thanks for reaching out.</p><p>${escapeHtml(message).replaceAll("\n", "<br />")}</p>`,
-        text: `Thanks for reaching out.\n\n${message}`,
-      },
-    });
+    if (!CONTACT_TO || !SAMVA_FROM) return fail(503, { error: "Contact form not configured." });
+    if (Date.now() < nextSubmission)
+      return fail(429, { error: "Please wait a moment and try again." });
+    nextSubmission = Date.now() + 10_000;
+    try {
+      await getSamva().messages.send({
+        from: { email: SAMVA_FROM },
+        to: [{ email: CONTACT_TO }],
+        channel: "email",
+        email: buildContactEmail({ name, email, message }),
+      });
+    } catch {
+      return fail(502, { error: "Unable to submit the enquiry. Try again later." });
+    }
 
     return { success: true };
   },
 } satisfies Actions;
 ```
 
-Render the action result from the page `form` prop:
-
-```svelte
-<!-- src/routes/contact/+page.svelte -->
-<script lang="ts">
-  import { enhance } from "$app/forms";
-
-  let { form }: { form?: { success?: boolean; error?: string } } = $props();
-  let pending = $state(false);
-</script>
-
-<form
-  method="POST"
-  use:enhance={() => {
-    pending = true;
-    return async ({ update }) => {
-      await update();
-      pending = false;
-    };
-  }}
->
-  <input name="email" type="email" required />
-  <textarea name="message" required></textarea>
-  <button disabled={pending}>{pending ? "Sending..." : "Send"}</button>
-</form>
-
-{#if form?.error}<p role="alert">{form.error}</p>{/if}
-{#if form?.success}<p>Email accepted by Samva.</p>{/if}
-```
-
 ## `+server.ts` endpoint
 
-Use a `+server.ts` endpoint when a service or client needs to POST JSON to your
-app. Keep auth and rate limits in the endpoint or surrounding hooks.
-
-```ts
-// src/routes/api/send/+server.ts
-import { SAMVA_SEND_TOKEN } from "$app/env/private";
-import { error, json } from "@sveltejs/kit";
-
-import { getSamva } from "#lib/server/samva";
-
-import type { RequestHandler } from "./$types";
-
-const escapeHtml = (value: string): string =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
-
-export const POST: RequestHandler = async ({ request }) => {
-  const sendToken = SAMVA_SEND_TOKEN;
-  if (!sendToken) {
-    error(500, "SAMVA_SEND_TOKEN is not configured.");
-  }
-
-  if (request.headers.get("authorization") !== `Bearer ${sendToken}`) {
-    error(401, "Unauthorized.");
-  }
-
-  const body: unknown = await request.json().catch(() => null);
-  if (!isRecord(body)) {
-    error(400, "Expected a JSON object.");
-  }
-
-  const to = readString(body.to);
-  const subject = readString(body.subject);
-  const message = readString(body.message);
-
-  if (!to || !subject || !message) {
-    error(400, "to, subject, and message are required.");
-  }
-
-  await getSamva().messages.send({
-    to: [{ email: to }],
-    channel: "email",
-    email: {
-      subject,
-      html: `<p>${escapeHtml(message).replaceAll("\n", "<br />")}</p>`,
-      text: message,
-    },
-  });
-
-  return json({ ok: true });
-};
-```
-
-The endpoint awaits `samva.messages.send()`.
-Do not return success before the send promise settles unless you have queued the
-work elsewhere.
+Use [the server route](../examples/sveltekit-transactional/src/routes/api/send/+server.ts) for an authorized service.
+It requires `Authorization: Bearer <route token>`, checks `to` against `CONTACT_TO`
+and rejects malformed fields before calling the SDK. Omit the token to verify `401`.
+A different destination gets `403`. The
+[message builder](../examples/sveltekit-transactional/src/lib/contact-email.ts) escapes text before placing it in HTML.
+Use the [runnable request](../examples/sveltekit-transactional) with an inbox you control.
 
 ## Edge and Cloudflare Workers
 
@@ -258,25 +179,20 @@ Prefer `$app/env/private` with `static: false` (the default) for runtime secrets
 Set `static: true` only when the key is present during build and typecheck.
 The SvelteKit Cloudflare adapter reads the same module for environment
 variables.
-If your key is available only as a Worker binding, construct the client per
-request from `platform.env` instead of importing the module-scope client.
+If your key is available only as a Worker binding, read it on the server
+from `platform.env`. In the [complete endpoint](../examples/sveltekit-transactional/src/routes/api/send/+server.ts)
+keep the token, sender, destination and input checks. Replace the call to
+`getSamva()` with a client constructed from the binding for that request.
 
 ```ts
-import { error, json } from "@sveltejs/kit";
+import { error } from "@sveltejs/kit";
 import { createClient } from "samva";
 
-import type { RequestHandler } from "./$types";
-
-export const POST: RequestHandler = async ({ platform }) => {
+function clientFor(platform: App.Platform | undefined) {
   const apiKey = platform?.env.SAMVA_API_KEY;
-  if (!apiKey) {
-    error(500, "SAMVA_API_KEY is not configured for this Worker.");
-  }
-
-  const samva = createClient({ apiKey });
-  // await samva.messages.send(...)
-  return json({ ok: true });
-};
+  if (!apiKey) error(503, "Send endpoint not configured.");
+  return createClient({ apiKey });
+}
 ```
 
 Type the binding in `src/app.d.ts` if you use this fallback:
@@ -300,6 +216,7 @@ Keep the full template workflow in the [React Email cookbook](./react-email.md).
 The SvelteKit seam is render, derive text, then send.
 
 ```tsx
+import { SAMVA_FROM } from "$app/env/private";
 import { render, toPlainText } from "react-email";
 
 import WelcomeEmail from "#lib/emails/welcome";
@@ -308,7 +225,9 @@ import { getSamva } from "#lib/server/samva";
 const html = await render(<WelcomeEmail name="Ada" />);
 const text = toPlainText(html);
 
+if (!SAMVA_FROM) throw new Error("Set SAMVA_FROM");
 await getSamva().messages.send({
+  from: { email: SAMVA_FROM },
   to: [{ email: "ada@example.com" }],
   channel: "email",
   email: { subject: "Welcome", html, text },
@@ -317,10 +236,11 @@ await getSamva().messages.send({
 
 ## Auth.js magic links
 
-`@auth/sveltekit` email sign-in is another server-side send seam.
+In an existing `@auth/sveltekit` app, keep your verification-token adapter configured.
 Auth.js owns the verification token and magic-link URL. Samva owns delivery.
 
 ```ts
+import { SAMVA_FROM } from "$app/env/private";
 // src/auth.ts
 import { SvelteKitAuth } from "@auth/sveltekit";
 
@@ -335,14 +255,22 @@ export const { handle, signIn, signOut } = SvelteKitAuth({
       name: "Email",
       maxAge: 24 * 60 * 60,
       async sendVerificationRequest({ identifier, url }) {
+        if (!SAMVA_FROM) throw new Error("Set SAMVA_FROM");
         const { host } = new URL(url);
         const html = `<p><a href="${url}">Sign in to ${host}</a></p>`;
         const text = `Sign in to ${host}\n${url}\n`;
 
         await getSamva().messages.send({
+          from: { email: SAMVA_FROM },
+          mailboxHistory: { visibility: "off" },
           to: [{ email: identifier }],
           channel: "email",
-          email: { subject: `Sign in to ${host}`, html, text },
+          email: {
+            subject: `Sign in to ${host}`,
+            html,
+            text,
+            tracking: { opens: false, clicks: false },
+          },
         });
       },
     },
@@ -363,10 +291,11 @@ For deeper Auth.js wiring and React Email templates, see the
 **Form action or `+server.ts`?** Use a form action for SvelteKit-owned forms.
 Use `+server.ts` for JSON clients, external services, and webhook endpoints.
 
-**Where is `from`?** `from` is optional. Omit it and Samva sends from the verified sender on your account at
-[samva.dev](https://samva.dev).
+**Can I omit `from`?** The sample selects its sender explicitly. Elsewhere, only omit it if
+the [default or sole eligible sender](https://samva.dev/docs/channels/email/send-an-email#omit-from)
+is the one you intend. A hosted address by itself doesn't create a default.
 
-**Static or runtime secrets?** Declare both in `src/env.ts` and import them
+**Static or runtime secrets?** Declare the server values in `src/env.ts` and import them
 from `$app/env/private`. Leave `static` unset for cloneable examples and hosts
 that inject secrets at runtime. Set `static: true` when the value is available
 during build and typecheck and you want compile-time replacement. The module
@@ -382,7 +311,7 @@ It may rerun during navigation, invalidation, or preloading.
 Send from actions, endpoints, hooks, or background jobs.
 
 **What about webhooks?** Receiving and verifying Samva webhooks is a separate
-flow. See the [webhooks guide](https://samva.dev/docs/integrations/webhooks)
+flow. See the [webhooks guide](https://samva.dev/docs/platform/webhooks)
 and the `samva/webhooks` SDK subpath.
 
 ## Runnable example

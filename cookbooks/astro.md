@@ -6,8 +6,6 @@ The primary path is an [Astro Action](https://docs.astro.build/en/guides/actions
 for progressively enhanced forms.
 A plain API endpoint is the right alternative for headless JSON clients.
 
-Samva sends from the verified sender on your account.
-The `from` field is optional and defaults to that sender.
 The SDK is `fetch`-based.
 The same send code runs under `@astrojs/cloudflare`, `@astrojs/node`, and other
 SSR adapters.
@@ -23,22 +21,15 @@ bun add samva
 bunx astro add cloudflare
 ```
 
-For typed server secrets, configure `astro:env` in `astro.config.mjs`:
+Choose a [ready sender](https://samva.dev/docs/channels/email/send-an-email) for the
+organization behind `SAMVA_API_KEY`. Set `SAMVA_FROM` to that bare address and `CONTACT_TO`
+to the team inbox. Generate a separate `SAMVA_SEND_TOKEN` for the trusted HTTP client.
+Keep all four values on the server. The token authorizes this endpoint only. Never put
+the token or the Samva key into the form, a public environment variable or a client bundle.
 
-```js
-import cloudflare from "@astrojs/cloudflare";
-import { defineConfig, envField } from "astro/config";
-
-export default defineConfig({
-  output: "server",
-  adapter: cloudflare(),
-  env: {
-    schema: {
-      SAMVA_API_KEY: envField.string({ context: "server", access: "secret" }),
-    },
-  },
-});
-```
+Use [the typed server environment schema](../examples/astro-email/astro.config.mjs).
+For Cloudflare development use the local bindings described in the
+[example setup](../examples/astro-email/README.md#setup).
 
 Then keep the Samva client in a module imported only from server code:
 
@@ -62,158 +53,80 @@ Public variables are client-exposed.
 
 ## Send from an Astro Action
 
-Actions are the best default for contact forms and app forms.
-Astro owns validation, progressive enhancement, and the post-submit result.
+Use [the contact form](../examples/astro-email/src/pages/index.astro) with
+[its Astro Action](../examples/astro-email/src/actions/index.ts). The handler takes a visitor's email,
+a topic and a message. The topic stays inside the escaped body. The subject and both
+envelope addresses are controlled by the server.
+
+Treat the submitted address as unverified contact information. The example sends one
+fixed notification to the configured inbox. A short per-instance cooldown limits bursts
+during local testing. Before exposing the form, add a shared rate limit and abuse checks
+at the application or edge. A server action can be called without the page.
+
+Save this helper in `src/lib/contact.ts` alongside the [HTML escaping helper](../examples/astro-email/src/lib/html.ts).
 
 ```ts
 import { z } from "astro/zod";
-// src/actions/index.ts
-import { ActionError, defineAction } from "astro:actions";
+import { CONTACT_TO, SAMVA_FROM } from "astro:env/server";
 
-import { samva } from "../lib/samva";
+import { escapeHtml } from "./html";
+import { samva } from "./samva";
 
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+export const contactInput = z.object({
+  email: z.email().max(254),
+  subject: z.string().trim().min(1).max(160),
+  message: z.string().trim().min(1).max(4000),
+});
 
-export const server = {
-  send: defineAction({
-    accept: "form",
-    input: z.object({
-      email: z.email(),
-      subject: z.string().min(1),
-      message: z.string().min(1),
-    }),
-    handler: async ({ email, message, subject }) => {
-      // Actions are public endpoints. Check auth, rate limits, and tenant
-      // permissions here before sending.
-      try {
-        await samva.messages.send({
-          to: [{ email }],
-          channel: "email",
-          email: {
-            subject,
-            html: `<p>${escapeHtml(message).replaceAll("\n", "<br />")}</p>`,
-            text: message,
-          },
-        });
-      } catch {
-        throw new ActionError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to send email.",
-        });
-      }
-
-      return { ok: true };
+export async function sendContact(contact: z.infer<typeof contactInput>) {
+  if (!CONTACT_TO || !SAMVA_FROM) throw new Error("Configure CONTACT_TO and SAMVA_FROM");
+  const text = `Website enquiry from ${contact.email}\nTopic: ${contact.subject}\n\n${contact.message}`;
+  return samva.messages.send({
+    from: { email: SAMVA_FROM },
+    to: [{ email: CONTACT_TO }],
+    channel: "email",
+    email: {
+      subject: "New website enquiry",
+      text,
+      html: `<p>${escapeHtml(text).replaceAll("\n", "<br />")}</p>`,
     },
-  }),
-};
+  });
+}
 ```
-
-Use the action directly from an on-demand page:
-
-```astro
----
-import { actions } from "astro:actions";
-
-const result = Astro.getActionResult(actions.send);
----
-
-<form method="POST" action={actions.send}>
-  <input type="email" name="email" required />
-  <input name="subject" required />
-  <textarea name="message" required></textarea>
-  <button type="submit">Send</button>
-</form>
-
-{result?.data?.ok && <p>Message accepted by Samva.</p>}
-{result?.error && <p>{result.error.message}</p>}
-```
-
-`result.data` and `result.error` here are Astro Action result fields.
-They are not the Samva Promise client envelope.
-Client islands can call the same action with `await actions.send(input)`.
-Server code can use `Astro.callAction(actions.send, input)`.
 
 ## Send from an API endpoint
 
-Use an API endpoint when another service, a fetch call, or a non-Astro frontend
-posts JSON to your app.
+For a trusted JSON client, reuse the same schema and delivery helper. In
+`src/pages/api/send.ts` verify the bearer token before reading the body.
 
 ```ts
-// src/pages/api/send.ts
 import type { APIRoute } from "astro";
-import { z } from "astro/zod";
+import { SAMVA_SEND_TOKEN } from "astro:env/server";
 
-import { samva } from "../../lib/samva";
+import { contactInput, sendContact } from "../../lib/contact";
 
 export const prerender = false;
 
-const emailInput = z.email();
-
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-
 export const POST: APIRoute = async ({ request }) => {
-  let body: unknown;
-
+  if (!SAMVA_SEND_TOKEN)
+    return Response.json({ error: "Send endpoint not configured" }, { status: 503 });
+  if (request.headers.get("authorization") !== `Bearer ${SAMVA_SEND_TOKEN}`) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const body: unknown = await request.json().catch(() => null);
+  const parsed = contactInput.strict().safeParse(body);
+  if (!parsed.success) return Response.json({ error: "Invalid contact fields" }, { status: 400 });
   try {
-    body = await request.json();
+    const receipt = await sendContact(parsed.data);
+    return Response.json({ ok: true, id: receipt.id });
   } catch {
-    return Response.json({ error: "Expected a JSON request body." }, { status: 400 });
+    return Response.json({ error: "Unable to accept the enquiry." }, { status: 502 });
   }
-
-  if (
-    typeof body !== "object" ||
-    body === null ||
-    !("email" in body) ||
-    !("subject" in body) ||
-    !("message" in body) ||
-    typeof body.email !== "string" ||
-    typeof body.subject !== "string" ||
-    typeof body.message !== "string" ||
-    !emailInput.safeParse(body.email).success ||
-    body.email.length === 0 ||
-    body.subject.length === 0 ||
-    body.message.length === 0
-  ) {
-    return Response.json(
-      { error: "email, subject, and message are required string fields." },
-      { status: 400 },
-    );
-  }
-
-  try {
-    await samva.messages.send({
-      to: [{ email: body.email }],
-      channel: "email",
-      email: {
-        subject: body.subject,
-        html: `<p>${escapeHtml(body.message).replaceAll("\n", "<br />")}</p>`,
-        text: body.message,
-      },
-    });
-  } catch {
-    return Response.json({ error: "Failed to send email." }, { status: 502 });
-  }
-
-  return Response.json({ ok: true });
 };
 ```
 
-`prerender = false` keeps this route on demand if the rest of your site is
-static.
-If you set `output: "server"` globally, all routes are server-rendered by
-default.
+Test with the token omitted first. Expect `401` before any call to Samva. The
+[example](../examples/astro-email) includes a request for a controlled inbox.
 
 ## Edge and Workers
 
@@ -241,17 +154,20 @@ The Samva code does not change.
 
 ## Render React Email in Astro
 
-For component-based templates, render React Email to HTML and pass the string to
-Samva.
+For a welcome message, get `email` from the verified account record. In a server-only TSX file, render the component before sending.
 
 ```tsx
 import { render } from "@react-email/render";
+import { SAMVA_FROM } from "astro:env/server";
 
 import WelcomeEmail from "../emails/welcome";
+import { samva } from "../lib/samva";
 
 const html = await render(<WelcomeEmail name="Ada" />);
 
+if (!SAMVA_FROM) throw new Error("Set SAMVA_FROM");
 await samva.messages.send({
+  from: { email: SAMVA_FROM },
   to: [{ email }],
   channel: "email",
   email: { subject: "Welcome", html },
@@ -338,8 +254,9 @@ Prefer `astro:env/server` with an
 `envField.string({ context: "server", access: "secret" })` schema.
 Never use `PUBLIC_SAMVA_API_KEY`.
 
-**Why is `from` optional?** Omit it and Samva sends from the verified sender on your account at
-[samva.dev](https://samva.dev).
+**Can I omit `from`?** The sample selects its sender explicitly. Elsewhere, only omit it if
+the [default or sole eligible sender](https://samva.dev/docs/channels/email/send-an-email#omit-from)
+is the one you intend. A hosted address by itself doesn't create a default.
 
 **Can this run on Cloudflare Workers?** Yes.
 The SDK is `fetch`-based.

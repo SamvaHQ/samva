@@ -113,10 +113,9 @@ const fieldErrors = isInputError(sendResult?.error) ? sendResult.error.fields : 
   <body>
     <main>
       <section>
-        <h1>Send email from Astro</h1>
+        <h1>Contact the team</h1>
         <p>
-          This form posts to an Astro Action and sends through Samva from server code. Samva uses the
-          verified sender on your account, so the payload has no <code>from</code> field.
+          Your enquiry goes to the team inbox. Include the email address we can use to reply.
         </p>
 
         {
@@ -137,14 +136,14 @@ const fieldErrors = isInputError(sendResult?.error) ? sendResult.error.fields : 
 
         <form method="POST" action={actions.send}>
           <label>
-            Recipient email
-            <input type="email" name="email" required placeholder="ada@example.com" />
+            Your email
+            <input type="email" name="email" maxlength="254" required placeholder="ada@example.com" />
             {fieldErrors?.email && <span class="field-error">{fieldErrors.email.join(", ")}</span>}
           </label>
 
           <label>
             Subject
-            <input name="subject" required placeholder="Hello from Astro" />
+            <input name="subject" maxlength="160" required placeholder="Hello from Astro" />
             {
               fieldErrors?.subject && (
                 <span class="field-error">{fieldErrors.subject.join(", ")}</span>
@@ -154,7 +153,7 @@ const fieldErrors = isInputError(sendResult?.error) ? sendResult.error.fields : 
 
           <label>
             Message
-            <textarea name="message" required placeholder="Write the email body"></textarea>
+            <textarea name="message" maxlength="4000" required placeholder="How can we help?"></textarea>
             {
               fieldErrors?.message && (
                 <span class="field-error">{fieldErrors.message.join(", ")}</span>
@@ -162,7 +161,7 @@ const fieldErrors = isInputError(sendResult?.error) ? sendResult.error.fields : 
             }
           </label>
 
-          <button type="submit">Send email</button>
+          <button type="submit">Send enquiry</button>
         </form>
       </section>
     </main>

@@ -1,37 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { getSamva } from "~/lib/samva";
+import { submitContact } from "./submit-contact.server";
 
 const sendEmailInput = z.object({
-  to: z.string().email(),
-  subject: z.string().min(1),
-  message: z.string().min(1),
+  email: z.string().email().max(254),
+  subject: z.string().trim().min(1).max(160),
+  message: z.string().trim().min(1).max(4000),
 });
-
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 
 export const sendEmail = createServerFn({ method: "POST" })
   .validator(sendEmailInput)
-  .handler(async ({ data }) => {
-    const html = `<p>${escapeHtml(data.message).replaceAll("\n", "<br />")}</p>`;
-    const samva = getSamva();
-
-    await samva.messages.send({
-      to: [{ email: data.to }],
-      channel: "email",
-      email: {
-        subject: data.subject,
-        html,
-        text: data.message,
-      },
-    });
-
-    return { ok: true };
-  });
+  .handler(({ data }) => submitContact(data));

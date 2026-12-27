@@ -1,37 +1,30 @@
-import { z } from "astro/zod";
 import { ActionError, defineAction } from "astro:actions";
 
-import { escapeHtml } from "../lib/html";
-import { samva } from "../lib/samva";
+import { contactInput, sendContact } from "../lib/contact";
 
-const contactInput = z.object({
-  email: z.email(),
-  subject: z.string().min(1),
-  message: z.string().min(1),
-});
+// A per-instance burst limit for the demo. Use a shared rate limit in production.
+let nextSubmission = 0;
 
 export const server = {
   send: defineAction({
     accept: "form",
     input: contactInput,
-    handler: async ({ email, message, subject }) => {
-      try {
-        await samva.messages.send({
-          to: [{ email }],
-          channel: "email",
-          email: {
-            subject,
-            html: `<p>${escapeHtml(message).replaceAll("\n", "<br />")}</p>`,
-            text: message,
-          },
+    handler: async (contact) => {
+      if (Date.now() < nextSubmission) {
+        throw new ActionError({
+          code: "TOO_MANY_REQUESTS",
+          message: "Please wait a moment and try again.",
         });
+      }
+      nextSubmission = Date.now() + 10_000;
+      try {
+        await sendContact(contact);
       } catch {
         throw new ActionError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to send email.",
+          message: "Unable to submit the enquiry.",
         });
       }
-
       return { ok: true };
     },
   }),

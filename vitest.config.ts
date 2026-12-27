@@ -6,6 +6,7 @@ export default defineConfig({
     globals: false,
     passWithNoTests: true,
     include: [
+      "scripts/**/*.test.ts",
       "packages/**/tests/**/*.{test,spec}.ts",
       "examples/**/*.{test,spec}.{ts,tsx}",
       "plugins/**/tests/**/*.{test,spec}.ts",

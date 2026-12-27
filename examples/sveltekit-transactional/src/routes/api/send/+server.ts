@@ -1,13 +1,11 @@
-import { SAMVA_SEND_TOKEN } from "$app/env/private";
+import { SAMVA_SEND_TOKEN, SAMVA_FROM, CONTACT_TO } from "$app/env/private";
 import { error, json } from "@sveltejs/kit";
 
-import { buildContactEmail } from "#lib/contact-email";
 import { getSamva } from "#lib/server/samva";
 
 import type { RequestHandler } from "./$types";
 
 interface SendRequestBody {
-  readonly name?: unknown;
   readonly to?: unknown;
   readonly subject?: unknown;
   readonly message?: unknown;
@@ -22,8 +20,8 @@ const isEmail = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(va
 
 export const POST: RequestHandler = async ({ request }) => {
   const sendToken = SAMVA_SEND_TOKEN;
-  if (!sendToken) {
-    error(500, "SAMVA_SEND_TOKEN is not configured.");
+  if (!sendToken || !CONTACT_TO || !SAMVA_FROM) {
+    error(503, "Send endpoint not configured.");
   }
 
   if (request.headers.get("authorization") !== `Bearer ${sendToken}`) {
@@ -35,28 +33,34 @@ export const POST: RequestHandler = async ({ request }) => {
     error(400, "Expected a JSON object.");
   }
 
-  const { name, to, subject, message } = body as SendRequestBody;
+  const { to, subject, message } = body as SendRequestBody;
   const recipientEmail = readString(to);
   const emailSubject = readString(subject);
   const text = readString(message);
 
-  if (!isEmail(recipientEmail) || !emailSubject || !text) {
+  if (
+    !isEmail(recipientEmail) ||
+    !emailSubject ||
+    /[\r\n]/.test(emailSubject) ||
+    emailSubject.length > 160 ||
+    !text ||
+    text.length > 4000
+  ) {
     error(400, "to, subject, and message are required.");
   }
 
-  const senderName = readString(name);
-  const contact = {
-    email: recipientEmail,
-    message: text,
-    subject: emailSubject,
-    ...(senderName ? { name: senderName } : {}),
-  };
+  if (recipientEmail !== CONTACT_TO) error(403, "Recipient not allowed.");
 
-  await getSamva().messages.send({
-    to: [{ email: recipientEmail }],
-    channel: "email",
-    email: buildContactEmail(contact),
-  });
+  try {
+    await getSamva().messages.send({
+      from: { email: SAMVA_FROM },
+      to: [{ email: CONTACT_TO }],
+      channel: "email",
+      email: { subject: emailSubject, text },
+    });
+  } catch {
+    error(502, "Send failed.");
+  }
 
   return json({ ok: true });
 };

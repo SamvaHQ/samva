@@ -12,20 +12,15 @@ bun add hono samva
 bun add -d wrangler @cloudflare/workers-types typescript
 ```
 
-Store secrets in Workers bindings. In production, put the API key and the
-webhook signing secret with Wrangler:
+Choose a [ready sender](https://samva.dev/docs/channels/email/send-an-email) for the
+organization behind `SAMVA_API_KEY`. Set `SAMVA_FROM` to that bare address and `CONTACT_TO`
+to the team inbox. Generate a separate `SAMVA_SEND_TOKEN` for the trusted HTTP client.
+Keep all four values on the server. The token authorizes this endpoint only. Never put
+the token or the Samva key in a public environment variable or a client bundle.
 
-```sh
-wrangler secret put SAMVA_API_KEY
-wrangler secret put SAMVA_WEBHOOK_SECRET
-```
-
-For local development, keep a `.dev.vars` file next to `wrangler.jsonc`:
-
-```sh
-SAMVA_API_KEY="samva_sk_live_..."
-SAMVA_WEBHOOK_SECRET="whsec_your_webhook_signing_secret"
-```
+For local work copy the [sample bindings](../examples/hono-cloudflare-workers/.dev.vars.example) into an ignored
+`.dev.vars` file. For deployment provision the corresponding Worker bindings first.
+Use the endpoint's own `SAMVA_WEBHOOK_SECRET` to verify inbound events.
 
 Configure the Worker with a module entrypoint. You do not need `nodejs_compat`.
 
@@ -38,43 +33,30 @@ Configure the Worker with a module entrypoint. You do not need `nodejs_compat`.
 }
 ```
 
-## The Worker seam
+## Keep the key on the Worker
 
-Hono's app object is the Worker entrypoint. Export it with `export default app`.
-Cloudflare passes `request`, `env`, and `ctx` to `app.fetch`.
-Hono exposes `env` as `c.env` inside handlers.
-
-```ts
-import { Hono } from "hono";
-import { createClient, SamvaApiError, SamvaTransportError } from "samva";
-
-type Bindings = {
-  SAMVA_API_KEY: string;
-};
-
-const app = new Hono<{ Bindings: Bindings }>();
-
-app.get("/", (c) => c.text("samva + hono on workers"));
-
-export default app;
-```
-
-Create the Samva client inside the handler from `c.env`.
-Do not read `process.env`.
-Do not build a module-top client from a Worker secret.
+Read the bindings from `c.env` inside the request. Keep the Samva client on the
+server. The [complete Worker](../examples/hono-cloudflare-workers/src/index.ts)
+also includes a signed event receiver.
 
 ## Route handler send
 
-The Promise client returns the decoded message. It throws on failure.
-Catch `SamvaApiError` and `SamvaTransportError`. Use `client.raw` only when you
-need the generated envelope.
+The trusted client can choose the subject and content for one configured destination.
+A different `to` returns `403`. A missing or incorrect token returns `401` before the Worker
+parses the request. Use the [local test request](../examples/hono-cloudflare-workers) after
+checking both cases.
 
 ```ts
 import { Hono } from "hono";
 import { createClient, SamvaApiError, SamvaTransportError } from "samva";
+import { verifyRequest, WebhookVerificationError } from "samva/webhooks";
 
 type Bindings = {
   SAMVA_API_KEY: string;
+  SAMVA_FROM: string;
+  SAMVA_SEND_TOKEN: string;
+  CONTACT_TO: string;
+  SAMVA_WEBHOOK_SECRET: string;
 };
 
 type SendRequestBody = {
@@ -91,7 +73,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
+app.get("/", (c) => c.text("samva + hono on workers"));
+
 app.post("/send", async (c) => {
+  const { SAMVA_SEND_TOKEN: token, SAMVA_FROM: from, CONTACT_TO: inbox } = c.env;
+  if (!token || !from || !inbox) return c.json({ error: "Send endpoint not configured" }, 503);
+  if (c.req.header("Authorization") !== `Bearer ${token}`)
+    return c.json({ error: "Unauthorized" }, 401);
   const body: unknown = await c.req.json().catch(() => null);
   if (!isRecord(body)) {
     return c.json({ error: "Expected a JSON object." }, 400);
@@ -101,9 +89,16 @@ app.post("/send", async (c) => {
   const recipientEmail = readString(to);
   const emailSubject = readString(subject);
 
-  if (!recipientEmail || !emailSubject) {
+  if (
+    !recipientEmail ||
+    !emailSubject ||
+    emailSubject.length > 160 ||
+    /[\r\n]/.test(emailSubject)
+  ) {
     return c.json({ error: "to and subject are required" }, 400);
   }
+
+  if (recipientEmail !== inbox) return c.json({ error: "Recipient not allowed" }, 403);
 
   const apiKey = c.env.SAMVA_API_KEY;
   if (!apiKey) {
@@ -113,7 +108,8 @@ app.post("/send", async (c) => {
   const samva = createClient({ apiKey });
   try {
     const message = await samva.messages.send({
-      to: [{ email: recipientEmail }],
+      from: { email: from },
+      to: [{ email: inbox }],
       channel: "email",
       email: {
         subject: emailSubject,
@@ -126,125 +122,30 @@ app.post("/send", async (c) => {
   } catch (error) {
     if (!(error instanceof SamvaApiError) && !(error instanceof SamvaTransportError)) throw error;
 
-    return c.json({ ok: false, error: error.message }, 502);
+    return c.json({ ok: false, error: "Send failed" }, 502);
   }
 });
 
 export default app;
 ```
 
-The `from` field is optional; omit it and Samva sends from the verified sender
-on your account.
-
 ## Edge-native send path
 
-This route stays inside the Workers runtime.
-
-- Hono reads JSON and returns `Response` objects through Web APIs.
-- The Samva SDK sends over `fetch`.
-- The API key comes from a Worker secret binding.
-- The path needs no SMTP sockets, Node `crypto`, Node `fs`, or compatibility flags.
+The SDK uses the Worker fetch implementation. Return the message ID for follow-up in
+[message logs](https://samva.dev/docs/developers/message-logs). Keep upstream response
+bodies private.
 
 ## Await or waitUntil
 
-For user-facing sends, await `samva.messages.send(...)`.
-Return the message to the caller. That puts delivery API errors in the HTTP response.
-
-Use `c.executionCtx.waitUntil(...)` only when the request should return first.
-Typical cases are analytics notices and webhook side effects.
-
-```ts
-app.post("/send-background", async (c) => {
-  const body: unknown = await c.req.json().catch(() => null);
-  if (!isRecord(body)) {
-    return c.json({ error: "Expected a JSON object." }, 400);
-  }
-
-  const { to, subject, html } = body as SendRequestBody;
-  const recipientEmail = readString(to);
-  const emailSubject = readString(subject);
-
-  if (!recipientEmail || !emailSubject) {
-    return c.json({ error: "to and subject are required" }, 400);
-  }
-
-  const apiKey = c.env.SAMVA_API_KEY;
-  if (!apiKey) {
-    throw new Error("SAMVA_API_KEY is not configured for this Worker.");
-  }
-
-  const samva = createClient({ apiKey });
-  c.executionCtx.waitUntil(
-    samva.messages.send({
-      to: [{ email: recipientEmail }],
-      channel: "email",
-      email: {
-        subject: emailSubject,
-        html: readString(html) || "<p>Hello from Hono on Cloudflare Workers.</p>",
-      },
-    }),
-  );
-
-  return c.json({ accepted: true }, 202);
-});
-```
-
-`waitUntil` extends work after the response. The client will not see send errors.
-Keep the awaited path as the default for forms, admin actions, and API calls.
+Await the send before returning success. If work must continue after the response,
+persist a durable job first. A failed `waitUntil` alone cannot report failure to the caller.
 
 ## React Email on Workers
 
-React Email's render package has an edge build for `workerd`.
-Render to HTML. Derive a text fallback. Then send the strings with Samva.
-
-```sh
-bun add @react-email/render react react-dom
-```
-
-```tsx
-import { render, toPlainText } from "@react-email/render";
-import { Hono } from "hono";
-import { createClient, SamvaApiError, SamvaTransportError } from "samva";
-
-import WelcomeEmail from "./emails/welcome-email";
-
-type Bindings = {
-  SAMVA_API_KEY: string;
-};
-
-const app = new Hono<{ Bindings: Bindings }>();
-
-app.post("/welcome", async (c) => {
-  const html = await render(<WelcomeEmail name="Ada" />);
-
-  const apiKey = c.env.SAMVA_API_KEY;
-  if (!apiKey) {
-    throw new Error("SAMVA_API_KEY is not configured for this Worker.");
-  }
-
-  const samva = createClient({ apiKey });
-  try {
-    const message = await samva.messages.send({
-      to: [{ email: "ada@example.com" }],
-      channel: "email",
-      email: {
-        subject: "Welcome",
-        html,
-        text: toPlainText(html),
-      },
-    });
-
-    return c.json({ ok: true, id: message.id });
-  } catch (error) {
-    if (!(error instanceof SamvaApiError) && !(error instanceof SamvaTransportError)) throw error;
-
-    return c.json({ ok: false, error: error.message }, 502);
-  }
-});
-```
-
-For components, Tailwind, preview workflows, and text strategies, use the
-[React Email cookbook](./react-email.md).
+For a component template, [render on the server](./react-email.md#render-on-the-edge)
+after verifying the caller and destination. Keep user text inside the rendered component
+and supply a text fallback. Never route arbitrary HTML from an anonymous form to a recipient
+supplied by that form.
 
 ## Webhook receiver shape
 
@@ -277,9 +178,9 @@ Reject unverified events with a 400 and act only on the verified `event`.
 
 ## FAQ
 
-**Why no `from`?** The `from` field is optional. Omit it and Samva sends from
-the verified sender on your account; your Worker only supplies recipients and
-email content unless it needs to select a specific verified sender.
+**Can I omit `from`?** The sample selects its sender explicitly. Elsewhere, only omit it if
+the [default or sole eligible sender](https://samva.dev/docs/channels/email/send-an-email#omit-from)
+is the one you intend. A hosted address by itself doesn't create a default.
 
 **Can I use `process.env.SAMVA_API_KEY`?** Not on Workers.
 Put the secret in Wrangler and read `c.env.SAMVA_API_KEY` inside the handler.

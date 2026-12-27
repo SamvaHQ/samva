@@ -10,49 +10,56 @@ It includes both common SvelteKit send paths:
 
 ## Setup
 
+Run these commands in `examples/sveltekit-transactional` with Bun installed.
+
 ```sh
 bun install
-cp examples/sveltekit-transactional/.env.example examples/sveltekit-transactional/.env
+bun run typecheck
+cp .env.example .env
 ```
 
-Add a real `SAMVA_API_KEY` and a random `SAMVA_SEND_TOKEN` in `.env`. Both are
-declared in `src/env.ts` and read only from server code via `$app/env/private`.
+Keep `.env` private. Set `SAMVA_API_KEY` to a server key with `email:send`
+and `SAMVA_FROM` to a ready email address that key can use. Set `CONTACT_TO`
+to a team inbox you control. Generate a separate random `SAMVA_SEND_TOKEN`
+for trusted callers and keep it out of client code. Never use the API key as
+the route token.
 
-Your Samva account must have a verified sender or domain before production sends
-will deliver. This example omits the optional `from` field; Samva uses the verified
-sender configured on your account.
-
-## Run
+## Run locally
 
 ```sh
-bun run --filter sveltekit-transactional-samva dev
+bun run dev
 ```
 
-Open `http://localhost:5173/contact` and submit the form. Invalid input returns
-a SvelteKit `fail(400, ...)` result and re-renders the page with the error.
+Open `http://localhost:5173/contact`. Submitting the form sends a real enquiry
+to `CONTACT_TO`. The visitor address appears in the body. The fixed subject
+and destination come from the server. The ten-second cooldown only covers
+one running instance. Add shared rate limits and abuse checks before exposing
+the form publicly.
 
-## Exercise the endpoint
+## Check the protected endpoint
+
+A request without the bearer token should return `401` before any message
+is sent. For a real test, set `SAMVA_SEND_TOKEN` in the calling shell to the
+same private value as on the server.
+Replace `team@example.com` below with the exact `CONTACT_TO` address.
+Requests for a different inbox are rejected.
 
 ```sh
-curl -X POST http://localhost:5173/api/send \
-  -H "Authorization: Bearer replace-with-a-random-route-token" \
+curl -i http://localhost:5173/api/send \
+  -H "Authorization: Bearer $SAMVA_SEND_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
-    "to": "ada@example.com",
-    "subject": "Hello from SvelteKit",
-    "message": "This was sent through Samva."
-  }'
+  -d '{"to":"team@example.com","subject":"Hello","message":"Hello from SvelteKit."}'
 ```
 
-The route returns `{ "ok": true }` only after Samva accepts the send. Invalid
-payloads return `400`, and missing or invalid bearer tokens return `401`. The
-example never stubs a successful send.
+Invalid input returns `400`. A successful response confirms acceptance.
+Check the message in Samva for its delivery outcome before trying again.
+If the sender is rejected, check its readiness and the key's scope.
 
 ## Build
 
 ```sh
-bun run --filter sveltekit-transactional-samva typecheck
-bun run --filter sveltekit-transactional-samva build
+bun run typecheck
+bun run build
 ```
 
 The default adapter is `@sveltejs/adapter-node` so the example is buildable and
@@ -71,6 +78,4 @@ change.
 - `src/routes/contact/+page.svelte` renders the progressively enhanced form.
 - `src/routes/api/send/+server.ts` exposes the raw HTTP send endpoint.
 
-See the [SvelteKit cookbook](../../cookbooks/sveltekit.md) for the full
-walkthrough, including React Email, Auth.js magic links, and Cloudflare Workers
-notes.
+Read the [integration guide](../../cookbooks/sveltekit.md) for the request flow and setup details.

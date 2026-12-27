@@ -26,23 +26,26 @@ function readSendArgs(args: ReadonlyArray<string>): SendArgs {
 
 const options = readSendArgs(Bun.argv.slice(2));
 
+const from = Bun.env.SAMVA_FROM?.trim();
+if (!from) throw new Error("Set SAMVA_FROM to an authorized sender.");
+
 const program = Email.send({
+  from: { email: from },
   to: options.to,
   subject: options.subject,
   html: renderMessageHtml(options.message),
   text: options.message,
 }).pipe(
   Effect.provide(Client.layerFetch(readSamvaConfig())),
-  Effect.tapError((error) =>
-    Effect.sync(() => {
-      console.error("Samva send failed:", error);
-    }),
-  ),
+  Effect.match({
+    onFailure: (error) => {
+      console.error("Samva send failed:", error instanceof Error ? error.name : "SendError");
+      process.exitCode = 1;
+    },
+    onSuccess: (message) => {
+      console.log("Accepted message:", { id: message.id, status: message.status });
+    },
+  }),
 );
 
-const message = await Effect.runPromise(program);
-
-console.log("Sent message:", {
-  id: message.id,
-  status: message.status,
-});
+await Effect.runPromise(program);

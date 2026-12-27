@@ -16,8 +16,7 @@
     <p class="eyebrow">Form action</p>
     <h1>Contact form</h1>
     <p class="lede">
-      Submit this form to run <code>src/routes/contact/+page.server.ts</code> and send
-      through Samva with your server-only API key.
+      Your enquiry goes to the team inbox. Include the email address we can use to reply.
     </p>
 
     <form
@@ -32,13 +31,13 @@
     >
       <label>
         Name
-        <input name="name" autocomplete="name" value={form?.values?.name ?? ""} />
+        <input name="name" maxlength="100" autocomplete="name" value={form?.values?.name ?? ""} />
       </label>
 
       <label>
         Email
         <input
-          name="email"
+          name="email" maxlength="254"
           type="email"
           autocomplete="email"
           required
@@ -48,7 +47,7 @@
 
       <label>
         Message
-        <textarea name="message" required rows="5">{form?.values?.message ?? ""}</textarea>
+        <textarea name="message" maxlength="4000" required rows="5">{form?.values?.message ?? ""}</textarea>
       </label>
 
       <button type="submit" disabled={pending}>{pending ? "Sending..." : "Send"}</button>
@@ -59,7 +58,7 @@
     {/if}
 
     {#if form?.success}
-      <p class="status success">Message accepted by Samva.</p>
+      <p class="status success" role="status">Message accepted by Samva.</p>
     {/if}
   </section>
 </main>

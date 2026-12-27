@@ -26,13 +26,20 @@ export function ContactForm() {
     <form action={formAction} className="form">
       <label>
         Name
-        <input autoComplete="name" name="name" placeholder="Ada Lovelace" type="text" />
+        <input
+          autoComplete="name"
+          name="name"
+          maxLength={100}
+          placeholder="Ada Lovelace"
+          type="text"
+        />
       </label>
       <label>
         Email
         <input
           autoComplete="email"
           name="email"
+          maxLength={254}
           placeholder="ada@example.com"
           required
           type="email"
@@ -40,11 +47,22 @@ export function ContactForm() {
       </label>
       <label>
         Message
-        <textarea name="message" placeholder="Tell us what you need." required rows={6} />
+        <textarea
+          name="message"
+          maxLength={4000}
+          placeholder="Tell us what you need."
+          required
+          rows={6}
+        />
       </label>
       <SubmitButton />
       {state.message ? (
-        <p className={state.status === "error" ? "error" : "success"}>{state.message}</p>
+        <p
+          role={state.status === "error" ? "alert" : "status"}
+          className={state.status === "error" ? "error" : "success"}
+        >
+          {state.message}
+        </p>
       ) : null}
     </form>
   );

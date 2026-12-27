@@ -3,8 +3,6 @@
 Use the `samva` SDK from Next.js server code.
 Use Server Actions for forms. Use Route Handlers for HTTP endpoints.
 Use Pages Router API routes for older apps.
-Samva sends from the verified sender on your account.
-The `from` field is optional and defaults to that sender.
 
 ## Setup
 
@@ -28,220 +26,119 @@ if (!apiKey) {
 export const samva = createClient({ apiKey });
 ```
 
-Add the key to `.env.local`:
-
-```sh
-SAMVA_API_KEY=samva_sk_live_...
-```
-
-Escape user-controlled strings before you put them in HTML:
-
-```ts
-// lib/email-html.ts
-export const escapeHtml = (value: string): string =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-```
+Choose a [ready sender](https://samva.dev/docs/channels/email/send-an-email) for the
+organization behind `SAMVA_API_KEY`. Set `SAMVA_FROM` to that bare address and `CONTACT_TO`
+to the team inbox. Generate a separate `SAMVA_SEND_TOKEN` for the trusted HTTP client.
+Keep all four values on the server. The token authorizes this endpoint only. Never put
+the token or the Samva key into the form, a public environment variable or a client bundle.
 
 ## Server Action
 
-Server Actions are the best default for in-app forms.
-The browser can submit a `<form>` directly to server code.
+The [contact form](../examples/nextjs-transactional/app/contact/contact-form.tsx) passes `name`, `email` and `message`
+to a server action. Put the following shared helper in `lib/contact-email.ts`.
 
 ```ts
-// app/contact/actions.ts
-"use server";
+import { samva } from "./samva";
 
-import { escapeHtml } from "../../lib/email-html";
-import { samva } from "../../lib/samva";
-
-export interface ContactFormState {
-  status: "idle" | "success" | "error";
+interface Contact {
+  email: string;
   message: string;
+  name: string;
 }
 
-export async function sendContactEmail(
-  _state: ContactFormState,
-  formData: FormData,
-): Promise<ContactFormState> {
-  const email = String(formData.get("email") ?? "").trim();
-  const message = String(formData.get("message") ?? "").trim();
+export const validContact = ({ email, message, name }: Contact) =>
+  email.length <= 254 &&
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
+  message.length > 0 &&
+  message.length <= 4000 &&
+  name.length <= 100;
 
-  if (!email || !message) {
-    return { status: "error", message: "Email and message are required." };
-  }
-
-  const safeMessage = escapeHtml(message).replaceAll("\n", "<br />");
-
-  try {
-    await samva.messages.send({
-      to: [{ email }],
-      channel: "email",
-      email: {
-        subject: "Thanks for contacting us",
-        html: `<p>Thanks for reaching out.</p><p>${safeMessage}</p>`,
-        text: `Thanks for reaching out.\n\n${message}`,
-      },
-    });
-  } catch {
-    return { status: "error", message: "Failed to send message. Please try again." };
-  }
-
-  return { status: "success", message: "Message accepted by Samva." };
+export async function submitContact({ email, message, name }: Contact) {
+  const inbox = process.env.CONTACT_TO;
+  const from = process.env.SAMVA_FROM;
+  if (!inbox || !from) throw new Error("Configure CONTACT_TO and SAMVA_FROM");
+  // Keep unverified visitor fields in the text part, never in the envelope or headers.
+  return samva.messages.send({
+    from: { email: from },
+    to: [{ email: inbox }],
+    channel: "email",
+    email: {
+      subject: "New website enquiry",
+      text: `Contact: ${name || "Visitor"}\nEmail: ${email}\n\n${message}`,
+    },
+  });
 }
 ```
 
-Use `useActionState` for the form state. Use `useFormStatus` for the pending
-button state.
+Treat the submitted address as unverified contact information. The example sends one
+fixed notification to the configured inbox. A short per-instance cooldown limits bursts
+during local testing. Before exposing the form, add a shared rate limit and abuse checks
+at the application or edge. A server action can be called without the page.
 
-```tsx
-// app/contact/contact-form.tsx
-"use client";
-
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
-
-import { sendContactEmail, type ContactFormState } from "./actions";
-
-const initialState: ContactFormState = { status: "idle", message: "" };
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return <button disabled={pending}>{pending ? "Sending..." : "Send"}</button>;
-}
-
-export function ContactForm() {
-  const [state, formAction] = useActionState(sendContactEmail, initialState);
-
-  return (
-    <form action={formAction}>
-      <input name="email" type="email" required />
-      <textarea name="message" required />
-      <SubmitButton />
-      {state.message ? <p>{state.message}</p> : null}
-    </form>
-  );
-}
-```
+Use the [complete action](../examples/nextjs-transactional/app/contact/actions.ts) to validate the fields, apply
+the cooldown and report only the outcome. The browser can display the result with
+`useActionState`. The accepted state means the business enquiry was submitted.
 
 ## Route Handler
 
-Use a Route Handler when another service or client needs a JSON endpoint.
-The Promise client returns the decoded message and throws on failure.
+A trusted service can submit the same fields to `POST /api/send`. In
+`app/api/send/route.ts` check authorization before reading or sending anything.
 
 ```ts
-import { escapeHtml } from "../../../lib/email-html";
-// app/api/send/route.ts
-import { samva } from "../../../lib/samva";
+import { submitContact, validContact } from "../../../lib/contact-email";
 
 export const runtime = "edge";
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as {
-    email?: unknown;
-    message?: unknown;
-  } | null;
-  if (!body) {
-    return Response.json({ ok: false, error: "Expected a JSON object." }, { status: 400 });
+  const token = process.env.SAMVA_SEND_TOKEN;
+  if (!token) return Response.json({ error: "Send endpoint not configured" }, { status: 503 });
+  if (request.headers.get("authorization") !== `Bearer ${token}`)
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await request.json().catch(() => null);
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Object.keys(body).some((key) => !["name", "email", "message"].includes(key)) ||
+    typeof body.email !== "string" ||
+    typeof body.message !== "string" ||
+    (body.name !== undefined && typeof body.name !== "string")
+  ) {
+    return Response.json({ error: "Invalid contact fields" }, { status: 400 });
   }
-
-  const email = typeof body.email === "string" ? body.email.trim() : "";
-  const message = typeof body.message === "string" ? body.message.trim() : "";
-
-  if (!email || !message) {
-    return Response.json({ ok: false, error: "email and message are required" }, { status: 400 });
-  }
-
-  const safeMessage = escapeHtml(message).replaceAll("\n", "<br />");
+  const contact = {
+    name: body.name?.trim() ?? "",
+    email: body.email.trim(),
+    message: body.message.trim(),
+  };
+  if (!validContact(contact))
+    return Response.json({ error: "Invalid contact fields" }, { status: 400 });
 
   try {
-    const messageResult = await samva.messages.send({
-      to: [{ email }],
-      channel: "email",
-      email: {
-        subject: "Thanks for contacting us",
-        html: `<p>Thanks for reaching out.</p><p>${safeMessage}</p>`,
-        text: `Thanks for reaching out.\n\n${message}`,
-      },
-    });
-    return Response.json({ ok: true, id: messageResult.id });
+    const receipt = await submitContact(contact);
+    return Response.json({ ok: true, id: receipt.id });
   } catch {
-    return Response.json({ ok: false, error: "Failed to send message." }, { status: 502 });
+    return Response.json({ error: "Unable to accept the enquiry." }, { status: 502 });
   }
 }
 ```
 
-The SDK is fetch-based, so the send path can run in the Edge runtime.
-Keep Node-only dependencies, database drivers, and filesystem access out of edge
-handlers.
+Start with the [test request](../examples/nextjs-transactional/README.md) without
+authorization. It must return `401`. A caller-supplied `to` must fail validation even
+with a valid token.
 
 ## React Email
 
-Render React Email to HTML. Then pass the strings to Samva.
-The deep templating workflow lives in the [React Email cookbook](./react-email.md).
-
-```tsx
-import { render, toPlainText } from "react-email";
-
-import WelcomeEmail from "./emails/welcome";
-import { samva } from "./lib/samva";
-
-const html = await render(<WelcomeEmail name="Ada" />);
-const text = toPlainText(html);
-
-await samva.messages.send({
-  to: [{ email: "ada@example.com" }],
-  channel: "email",
-  email: { subject: "Welcome", html, text },
-});
-```
+For rich mail, [render a React Email component](./react-email.md) inside the server
+module. Normalize and escape visitor data and keep the destination on the server.
+An account notification should use the signed-in person's verified account address.
 
 ## Pages Router
 
-If your app still uses the Pages Router, keep the same server-only Samva client.
-Call it from `pages/api`.
-
-```ts
-// pages/api/send.ts
-import type { NextApiRequest, NextApiResponse } from "next";
-
-import { escapeHtml } from "../../lib/email-html";
-import { samva } from "../../lib/samva";
-
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return res.status(405).json({ ok: false, error: "method not allowed" });
-  }
-
-  const { email, message } = req.body as { email?: unknown; message?: unknown };
-  if (typeof email !== "string" || typeof message !== "string") {
-    return res.status(400).json({ ok: false, error: "email and message are required" });
-  }
-
-  const safeMessage = escapeHtml(message).replaceAll("\n", "<br />");
-
-  try {
-    const messageResult = await samva.messages.send({
-      to: [{ email }],
-      channel: "email",
-      email: {
-        subject: "Thanks for contacting us",
-        html: `<p>Thanks for reaching out.</p><p>${safeMessage}</p>`,
-        text: `Thanks for reaching out.\n\n${message}`,
-      },
-    });
-
-    return res.status(200).json({ ok: true, id: messageResult.id });
-  } catch {
-    return res.status(502).json({ ok: false, error: "failed to send email" });
-  }
-}
-```
+For `pages/api/send.ts`, require POST and verify `req.headers.authorization` against
+a configured server token. Apply the same field checks to `req.body` before calling
+`submitContact`. Return only the outcome and message ID. Do not forward arbitrary
+request data to the SDK.
 
 ## Edge vs Node
 
@@ -263,13 +160,14 @@ other services.
 
 **Can I fire-and-forget?** Await transactional sends so the UI or API caller
 knows whether Samva accepted the message. For bulk or post-response work, enqueue
-a job or use the host's background primitive such as `waitUntil` or `after`.
+a durable job before returning success. Background work alone can lose a failed handoff.
 
-**Where is `from`?** `from` is optional. Omit it and Samva sends from the verified sender on your account at
-[samva.dev](https://samva.dev).
+**Can I omit `from`?** The sample selects its sender explicitly. Elsewhere, only omit it if
+the [default or sole eligible sender](https://samva.dev/docs/channels/email/send-an-email#omit-from)
+is the one you intend. A hosted address by itself doesn't create a default.
 
 **What about webhooks?** Receiving and verifying Samva webhooks is a separate
-flow. See the [webhooks guide](https://samva.dev/docs/integrations/webhooks)
+flow. See the [webhooks guide](https://samva.dev/docs/platform/webhooks)
 and the `samva/webhooks` SDK subpath.
 
 ## Runnable example

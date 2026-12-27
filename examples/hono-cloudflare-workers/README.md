@@ -6,16 +6,21 @@ does not need SMTP, Node APIs, or `nodejs_compat`.
 
 ## Setup
 
+Run these commands in `examples/hono-cloudflare-workers` with Bun installed.
+
 ```sh
 bun install
+bun run typecheck
 cp .dev.vars.example .dev.vars
 ```
 
-Add your Samva API key to `.dev.vars`:
-
-```sh
-SAMVA_API_KEY="samva_sk_live_..."
-```
+Keep `.dev.vars` private. Set `SAMVA_API_KEY` to a server key with `email:send`
+and `SAMVA_FROM` to a ready email address that key can use. Set `CONTACT_TO`
+to a team inbox you control. Generate a separate random `SAMVA_SEND_TOKEN`
+for trusted callers and keep it out of client code. Never use the API key as
+the route token.
+For webhooks set `SAMVA_WEBHOOK_SECRET` to the signing secret for this endpoint.
+The handler verifies the raw request before reading the event.
 
 ## Run locally
 
@@ -23,42 +28,30 @@ SAMVA_API_KEY="samva_sk_live_..."
 bun run dev
 ```
 
-Send an email:
+## Check the protected endpoint
+
+A request without the bearer token should return `401` before any message
+is sent. For a real test, set `SAMVA_SEND_TOKEN` in the calling shell to the
+same private value as on the server.
+Replace `team@example.com` below with the exact `CONTACT_TO` address.
+Requests for a different inbox are rejected.
 
 ```sh
-curl -X POST http://localhost:8787/send \
-  -H "content-type: application/json" \
-  -d '{"to":"you@example.com","subject":"Hello from Hono","html":"<p>Sent from a Worker.</p>"}'
+curl -i http://localhost:8787/send \
+  -H "Authorization: Bearer $SAMVA_SEND_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"to":"team@example.com","subject":"Hello from Hono","text":"Hello from a Worker."}'
 ```
 
-`POST /send` validates `to` and `subject`, builds the Samva client from
-`c.env.SAMVA_API_KEY`, and returns the SDK result. The `from` field is optional;
-when omitted, Samva sends from the verified sender configured on your account.
-
-The example also includes `POST /webhooks/samva`, which verifies the signed raw
-request with `verifyRequest` from the `samva/webhooks` SDK subpath before
-trusting the event.
+Invalid input returns `400`. A successful response confirms acceptance.
+Check the message in Samva for its delivery outcome before trying again.
+If the sender is rejected, check its readiness and the key's scope.
 
 ## Deploy
 
-Store the API key and webhook signing secret as production Worker secrets, then
-deploy:
+Provide the same five values as Worker secrets in the target environment
+using `bun run wrangler secret put NAME` for each name. Confirm that the
+webhook URL ends in `/webhooks/samva` and that its secret matches this
+deployment. Run `bun run deploy` only when ready to publish the Worker.
 
-```sh
-wrangler secret put SAMVA_API_KEY
-wrangler secret put SAMVA_WEBHOOK_SECRET
-bun run deploy
-```
-
-Your Samva account must have a verified sender/domain before real mail can be
-sent.
-
-## Scripts
-
-- `bun run dev` - start `wrangler dev`.
-- `bun run deploy` - deploy with Wrangler.
-- `bun run typecheck` - typecheck the Worker.
-
-See the [Hono Cloudflare Workers cookbook](../../cookbooks/hono-cloudflare-workers.md)
-for the full walkthrough, including the `waitUntil` pattern and React Email edge
-rendering.
+Read the [integration guide](../../cookbooks/hono-cloudflare-workers.md) for the request flow and setup details.
