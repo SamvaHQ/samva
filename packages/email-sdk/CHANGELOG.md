@@ -1,3 +1,17 @@
+## @samva/email-sdk@0.21.0
+
+### Upgrade your adapter and Samva SDK together
+
+These adapter versions require `samva@^0.73.0`. If your app still uses Samva 0.71 or 0.72,
+keep your current adapter until you can upgrade both packages together. The adapters' own
+APIs are unchanged.
+
+For example, to upgrade the AI SDK adapter, run
+
+```sh
+npm install samva@^0.73.0 @samva/ai-sdk@^0.6.0
+```
+
 ## @samva/email-sdk@0.20.1
 
 ### Use the adapters with Samva 0.71 or 0.72
