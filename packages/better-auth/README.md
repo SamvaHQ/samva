@@ -81,7 +81,9 @@ Set `appUrl` when you use the default organization invitation template so accept
 links are absolute in email clients.
 
 ```ts
-samvaEmail({
+import { samvaEmail } from "@samva/better-auth";
+
+const samva = samvaEmail({
   apiKey: process.env.SAMVA_API_KEY!,
   templates: {
     resetPassword: ({ url }) => ({

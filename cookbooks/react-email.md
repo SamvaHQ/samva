@@ -20,8 +20,9 @@ One install gives you the components such as `<Tailwind>` and `<Button>`,
 the `render` and `toPlainText` helpers, and the `email` CLI.
 Keep `SAMVA_API_KEY` on the server. Set `SAMVA_FROM` to a
 [ready sender](https://samva.dev/docs/channels/email/send-an-email) for that key.
-Use `TEST_RECIPIENT` for an inbox you control. Both send examples create real messages.
-Use one version per verification attempt.
+Use `TEST_RECIPIENT` for an inbox you control. Save the
+[styled template](#a-styled-template-with-tailwind) as `emails/verify-email.tsx` first.
+Each send creates a real message. Choose one version per verification attempt.
 
 If you do not want the CLI, import components from `@react-email/components`.
 Import `render` and `toPlainText` from `@react-email/render`.
@@ -37,7 +38,7 @@ import VerifyEmail from "./emails/verify-email";
 
 const samva = createClient({ apiKey: process.env.SAMVA_API_KEY! });
 
-const html = await render(<VerifyEmail url="https://app.example.com/verify?token=abc123" />);
+const html = await render(<VerifyEmail url="https://app.example.com/verify" />);
 
 await samva.messages.send({
   to: [{ email: process.env.TEST_RECIPIENT! }],
@@ -53,13 +54,17 @@ Keep verification links intact. The tracking settings belong in `email` and the 
 
 ## Add a plain-text part
 
-Every email should carry a text alternative.
-`toPlainText` derives one from the rendered HTML.
+`toPlainText` derives a text alternative from the HTML. To send both parts,
+use this file in place of the previous example.
 
 ```tsx
 import { render, toPlainText } from "react-email";
+import { createClient } from "samva";
 
-const html = await render(<VerifyEmail url={url} />);
+import VerifyEmail from "./emails/verify-email";
+
+const samva = createClient({ apiKey: process.env.SAMVA_API_KEY! });
+const html = await render(<VerifyEmail url="https://app.example.com/verify" />);
 const text = toPlainText(html);
 
 await samva.messages.send({
@@ -142,7 +147,7 @@ Attach sample data so a template renders on its own.
 
 ```tsx
 VerifyEmail.PreviewProps = {
-  url: "https://app.example.com/verify?token=abc123",
+  url: "https://app.example.com/verify",
   name: "Ada",
 } satisfies VerifyEmailProps;
 ```
@@ -151,10 +156,8 @@ See the [React Email docs](https://react.email/docs) for the full component set.
 
 ## Render on the edge
 
-`render` needs no Node built-ins.
-The Samva SDK is `fetch`-based.
-You can render and send end-to-end from a Cloudflare Worker, a Vercel Edge
-function, or any edge runtime.
+The Samva SDK uses `fetch`. Check that your edge runtime can bundle the
+React Email renderer and the styled template before enabling delivery.
 
 Save this helper in a `.tsx` file. Call it only from a verified auth callback.
 Use the address and fresh link issued for that account. Never accept them directly from a
