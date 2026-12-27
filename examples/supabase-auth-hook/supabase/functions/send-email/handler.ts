@@ -2,11 +2,13 @@ import { dispatchSupabaseAuthEmail } from "./dispatch.tsx";
 import { getRequiredEnv } from "./env.ts";
 import { SamvaSendError } from "./samva.ts";
 import type { HookEnv, SamvaClient } from "./types.ts";
+import { InvalidHookPayload } from "./verify-url.ts";
 import { verifySupabaseSendEmailHook } from "./verify.ts";
 
 export interface SendEmailHookHandlerOptions {
   readonly client: SamvaClient;
   readonly env: HookEnv;
+  readonly recordAcceptance?: (key: string, messageId: string) => void;
 }
 
 export function createSendEmailHookHandler(options: SendEmailHookHandlerOptions) {
@@ -29,9 +31,19 @@ export function createSendEmailHookHandler(options: SendEmailHookHandlerOptions)
     }
 
     try {
-      await dispatchSupabaseAuthEmail(payload, options.client, options.env);
+      const eventId = request.headers.get("webhook-id")?.trim();
+      if (!eventId) throw new InvalidHookPayload("Missing webhook ID");
+      await dispatchSupabaseAuthEmail(
+        payload,
+        options.client,
+        options.env,
+        eventId,
+        options.recordAcceptance,
+      );
       return new Response(null, { status: 200 });
     } catch (error) {
+      if (error instanceof InvalidHookPayload)
+        return new Response("invalid email action", { status: 400 });
       return new Response("send failed", { status: error instanceof SamvaSendError ? 502 : 500 });
     }
   };

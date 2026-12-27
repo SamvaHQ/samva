@@ -8,7 +8,7 @@ provider matrix.
 
 ```sh
 bun install
-cp .env.example .env   # then add your SAMVA_API_KEY
+bun run typecheck
 ```
 
 ## Preview the template
@@ -20,14 +20,21 @@ bun run dev            # email dev — live preview at http://localhost:3000
 Edit `emails/verify-email.tsx` and the preview hot-reloads. `bun run export`
 writes the rendered HTML to disk for inspection.
 
-## Send it
+## Send a test message
+
+Copy `.env.example` to `.env`. Set `SAMVA_API_KEY`, `SAMVA_FROM` to an
+[authorized sender](https://samva.dev/docs/channels/email/send-an-email) and
+`TEST_RECIPIENT` to an inbox you control. This command sends real email with a
+synthetic verification URL. It does not create a login token.
 
 ```sh
 bun run send           # render → html + text → samva.messages.send
 ```
 
 `src/send.tsx` renders the template, derives a plain-text fallback with
-`toPlainText`, and sends both via `samva.messages.send`. The `from` field is optional and defaults to the verified sender configured on your account.
+`toPlainText`, and sends both via `samva.messages.send`. Check the
+returned message ID in [message logs](https://samva.dev/docs/developers/message-logs).
+Confirm the intact link reaches your inbox and stays out of shared Sent mail.
 
 ## Files
 

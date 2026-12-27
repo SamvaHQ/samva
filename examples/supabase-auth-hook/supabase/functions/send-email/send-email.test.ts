@@ -4,7 +4,7 @@ import { inspect } from "node:util";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { dispatchSupabaseAuthEmail, renderForAction } from "./dispatch.tsx";
+import { deliveryKey, dispatchSupabaseAuthEmail, renderForAction } from "./dispatch.tsx";
 import { createSendEmailHookHandler } from "./handler.ts";
 import { createSamvaClient, SamvaSendError } from "./samva.ts";
 import type { HookEnv, SamvaClient, SendEmailHookPayload, SendEmailInput } from "./types.ts";
@@ -18,6 +18,7 @@ const env: HookEnv = {
   SEND_EMAIL_HOOK_SECRET: `v1,whsec_${base64Secret}`,
   SUPABASE_PROJECT_REF: "project-ref",
   SAMVA_API_KEY: apiKey,
+  SAMVA_FROM: "auth@example.com",
 };
 
 function fixture(name: string): SendEmailHookPayload {
@@ -28,10 +29,10 @@ function fixture(name: string): SendEmailHookPayload {
 
 function signedRequest(
   payload: SendEmailHookPayload,
-  init?: { timestamp?: number; secret?: string },
+  init?: { timestamp?: number; secret?: string; id?: string },
 ) {
   const body = JSON.stringify(payload);
-  const id = "msg_test";
+  const id = init?.id ?? "msg_test";
   const timestamp = String(init?.timestamp ?? Math.floor(Date.now() / 1000));
   const secret = init?.secret ?? base64Secret;
   const signature = createHmac("sha256", Buffer.from(secret, "base64"))
@@ -98,6 +99,15 @@ describe("Supabase Auth Send Email Hook example", () => {
     expect(normalizeSupabaseWebhookSecret(`whsec_${base64Secret}`)).toBe(base64Secret);
   });
 
+  it.each([
+    [{ SUPABASE_AUTH_URL: "http://127.0.0.1:54321/" }, "http://127.0.0.1:54321"],
+    [{ SUPABASE_URL: "https://project.example.com" }, "https://project.example.com"],
+  ] as const)("uses the browser-facing Auth origin %o", (config, origin) => {
+    const payload = fixture("signup");
+    const [target] = deliveryTargetsForEmailData(payload.user, payload.email_data, config);
+    expect(target?.verifyURL).toMatch(`${origin}/auth/v1/verify?`);
+  });
+
   it("verifies a signed raw request body", async () => {
     await expect(
       verifySupabaseSendEmailHook(signedRequest(fixture("signup")), env),
@@ -142,26 +152,33 @@ describe("Supabase Auth Send Email Hook example", () => {
     ["recovery", "Reset your password", "recover@example.com"],
     ["email_change", "Confirm email change", "new@example.com"],
     ["reauthentication", "Confirm it's you", "reauth@example.com"],
-  ])("dispatches %s emails through Samva without from", async (name, subject, recipient) => {
-    const { calls, client } = fakeClient();
-    await dispatchSupabaseAuthEmail(fixture(name), client, env);
+  ])(
+    "dispatches a private %s email from the configured sender",
+    async (name, subject, recipient) => {
+      const { calls, client } = fakeClient();
+      await dispatchSupabaseAuthEmail(fixture(name), client, env, "msg_test");
 
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({
-      to: [{ email: recipient }],
-      channel: "email",
-      email: { subject },
-    });
-    expect(calls[0]).not.toHaveProperty("from");
-    expect(calls[0]?.email.html).toContain(
-      name === "reauthentication" ? "666666" : "project-ref.supabase.co",
-    );
-    expect(calls[0]?.email.text).not.toBe("");
-  });
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toMatchObject({
+        to: [{ email: recipient }],
+        channel: "email",
+        email: { subject },
+      });
+      expect(calls[0]).toMatchObject({
+        from: { email: "auth@example.com" },
+        mailboxHistory: { visibility: "off" },
+        email: { tracking: { opens: false, clicks: false } },
+      });
+      expect(calls[0]?.email.html).toContain(
+        name === "reauthentication" ? "666666" : "project-ref.supabase.co",
+      );
+      expect(calls[0]?.email.text).not.toBe("");
+    },
+  );
 
   it("sends both secure email-change confirmations with the documented token/hash pairs", async () => {
     const { calls, client } = fakeClient();
-    await dispatchSupabaseAuthEmail(fixture("email_change_secure"), client, env);
+    await dispatchSupabaseAuthEmail(fixture("email_change_secure"), client, env, "msg_test");
 
     expect(calls.map((call) => call.to[0]?.email)).toEqual([
       "current@example.com",
@@ -180,18 +197,14 @@ describe("Supabase Auth Send Email Hook example", () => {
       emailChange.email_data,
       env,
     );
-    const emailChangeRendered = await renderForAction(
-      emailChange.email_data,
-      emailChange.user,
-      emailChangeTarget!,
-    );
+    const emailChangeRendered = await renderForAction(emailChange.email_data, emailChangeTarget!);
 
     expect(emailChangeRendered.html).toContain("email-change-token-hash");
     expect(emailChangeRendered.html).toContain("555555");
 
     const reauth = fixture("reauthentication");
     const [reauthTarget] = deliveryTargetsForEmailData(reauth.user, reauth.email_data, env);
-    const reauthRendered = await renderForAction(reauth.email_data, reauth.user, reauthTarget!);
+    const reauthRendered = await renderForAction(reauth.email_data, reauthTarget!);
 
     expect(reauthRendered.html).toContain("666666");
     expect(reauthRendered.html).not.toContain("/auth/v1/verify");
@@ -230,9 +243,9 @@ describe("Supabase Auth Send Email Hook example", () => {
   it("fails loudly for unsupported email_action_type values", async () => {
     const { calls, client } = fakeClient();
 
-    await expect(dispatchSupabaseAuthEmail(fixture("unsupported"), client, env)).rejects.toThrow(
-      "Unhandled email_action_type: password_changed_notification",
-    );
+    await expect(
+      dispatchSupabaseAuthEmail(fixture("unsupported"), client, env, "msg_test"),
+    ).rejects.toThrow("Unsupported email action");
     expect(calls).toHaveLength(0);
   });
 
@@ -249,14 +262,21 @@ describe("Supabase Auth Send Email Hook example", () => {
     expect(url).toBe("https://api.samva.dev/v1/messages");
     expect(init).toMatchObject({
       method: "POST",
-      headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
+      headers: {
+        "x-api-key": apiKey,
+        "Content-Type": "application/json",
+        "Idempotency-Key": "supabase-signup-msg_test",
+      },
       redirect: "error",
     });
     expect(init?.body).not.toContain(apiKey);
     expect(JSON.parse(init?.body as string)).toEqual({
       channel: "email",
       to: [{ email: "ada@example.com" }],
+      from: { email: "auth@example.com" },
+      mailboxHistory: { visibility: "off" },
       email: {
+        tracking: { opens: false, clicks: false },
         subject: "Confirm your email",
         html: expect.stringContaining("project-ref.supabase.co"),
         text: expect.stringContaining("project-ref.supabase.co"),
@@ -273,9 +293,16 @@ describe("Supabase Auth Send Email Hook example", () => {
     const input = {
       to: [{ email: "ada@example.com" }],
       channel: "email",
-      email: { subject: "Hi", html: "<p>Hi</p>", text: "Hi" },
+      from: { email: "auth@example.com" },
+      mailboxHistory: { visibility: "off" },
+      email: {
+        subject: "Hi",
+        html: "<p>Hi</p>",
+        text: "Hi",
+        tracking: { opens: false, clicks: false },
+      },
     } as const;
-    const error = await client.messages.send(input).catch((caught: unknown) => caught);
+    const error = await client.messages.send(input, "test").catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(SamvaSendError);
     expect(inspect(error)).not.toContain(apiKey);
 
@@ -292,9 +319,104 @@ describe("Supabase Auth Send Email Hook example", () => {
       .mockResolvedValueOnce(Response.json({ id: "msg_123" }, { status: 201 }))
       .mockResolvedValueOnce(new Response(null, { status: 500 }));
     vi.stubGlobal("fetch", fetch);
-    const handler = createSendEmailHookHandler({ client: createSamvaClient(apiKey), env });
+    const recordAcceptance = vi.fn();
+    const handler = createSendEmailHookHandler({
+      client: createSamvaClient(apiKey),
+      env,
+      recordAcceptance,
+    });
 
     expect((await handler(signedRequest(fixture("email_change_secure")))).status).toBe(502);
     expect(fetch).toHaveBeenCalledTimes(2);
+    expect(recordAcceptance.mock.calls).toEqual([
+      ["supabase-email_change-current-msg_test", "msg_123"],
+    ]);
+  });
+  it("checks the sender, recipient and both OTPs before the first send", async () => {
+    const { calls, client } = fakeClient();
+    const handler = createSendEmailHookHandler({ client, env });
+    const payload = fixture("email_change_secure");
+    for (const bad of [
+      { ...payload, user: { ...payload.user, new_email: "" } },
+      { ...payload, email_data: { ...payload.email_data, token_new: "" } },
+      fixture("unsupported"),
+    ]) {
+      expect((await handler(signedRequest(bad))).status).toBe(400);
+    }
+    const missingFrom = createSendEmailHookHandler({ client, env: { ...env, SAMVA_FROM: "" } });
+    expect((await missingFrom(signedRequest(payload))).status).toBe(500);
+    expect(calls).toHaveLength(0);
+  });
+
+  it.each(["lost-response", "second-refusal"])(
+    "replays the signed delivery safely after %s",
+    async (failure) => {
+      const accepted = new Map<string, { id: string; body: string }>();
+      const calls: string[] = [];
+      let interrupted = false;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn<typeof globalThis.fetch>(async (_url, init) => {
+          const key = new Headers(init?.headers).get("Idempotency-Key");
+          if (!key) throw new Error("No idempotency key");
+          calls.push(key);
+          const body = String(init?.body);
+          const old = accepted.get(key);
+          if (old && old.body !== body) return new Response(null, { status: 409 });
+          if (!interrupted && failure === "second-refusal" && accepted.size === 1) {
+            interrupted = true;
+            return new Response(null, { status: 503 });
+          }
+          const receipt = old ?? { id: `msg_${accepted.size}`, body };
+          accepted.set(key, receipt);
+          if (!interrupted && failure === "lost-response") {
+            interrupted = true;
+            throw new TypeError("Response lost");
+          }
+          return Response.json({ id: receipt.id }, { status: 201 });
+        }),
+      );
+      const handler = createSendEmailHookHandler({ client: createSamvaClient(apiKey), env });
+      const payload = fixture("email_change_secure");
+      expect((await handler(signedRequest(payload))).status).toBe(502);
+      expect(accepted.size).toBe(1);
+      expect((await handler(signedRequest(payload))).status).toBe(200);
+      expect((await handler(signedRequest(payload))).status).toBe(200);
+      expect([...accepted.keys()]).toEqual([
+        "supabase-email_change-current-msg_test",
+        "supabase-email_change-new-msg_test",
+      ]);
+      expect(new Set(calls).size).toBe(2);
+      const changed = { ...payload, email_data: { ...payload.email_data, token: "different" } };
+      expect((await handler(signedRequest(changed))).status).toBe(502);
+      expect(accepted.size).toBe(2);
+      const stale = signedRequest(payload, { timestamp: Math.floor(Date.now() / 1000) - 86401 });
+      expect((await handler(stale)).status).toBe(401);
+      expect(accepted.size).toBe(2);
+      expect((await handler(signedRequest(changed, { id: "msg_new" }))).status).toBe(200);
+      expect(accepted.size).toBe(4);
+    },
+  );
+
+  it("requires an actual message receipt even after a successful HTTP response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({}, { status: 201 })),
+    );
+    const handler = createSendEmailHookHandler({ client: createSamvaClient(apiKey), env });
+    expect((await handler(signedRequest(fixture("signup")))).status).toBe(502);
+  });
+  it("binds each key to a role even if recipients are visited in the other order", () => {
+    const { user, email_data } = fixture("email_change_secure");
+    const targets = deliveryTargetsForEmailData(user, email_data, env);
+    const keys = Object.fromEntries(
+      [...targets]
+        .reverse()
+        .map((t) => [t.email, deliveryKey("msg_test", email_data.email_action_type, t.role)]),
+    );
+    expect(keys).toEqual({
+      "current@example.com": "supabase-email_change-current-msg_test",
+      "updated@example.com": "supabase-email_change-new-msg_test",
+    });
   });
 });

@@ -3,13 +3,14 @@
 Packages, examples, cookbooks, and agent plugins for building on
 [Samva](https://samva.dev), email and WhatsApp for AI agents.
 
-Samva gives an agent its own email address and WhatsApp number. It sends and
-receives on both through one API, hosted MCP, or the CLI, delivers inbound
-messages as signed webhooks or over an event stream, and works under rules that
-hold what a person should approve. Use this repository to send transactional
-email, connect auth email flows, work with templates, receive replies and
-delivery events as signed webhooks, and give an agent its own mailbox. Ask
-questions about the code on [DeepWiki](https://deepwiki.com/SamvaHQ/samva).
+Give an agent a mailbox on your organization's hosted mail domain. On a paid plan,
+you can also [connect a WhatsApp number your organization controls](https://samva.dev/docs/channels/whatsapp/accounts-and-numbers).
+Read mail through the API, CLI or hosted MCP server. Follow replies through signed webhooks
+or the event stream, and hold agent sends for a person's review.
+
+For application email, start with [transactional delivery](https://samva.dev/docs/developers),
+[login codes and links](./cookbooks/supabase-auth.md) or [templates](./cookbooks/tsx-templates.md).
+Ask questions about the code on [DeepWiki](https://deepwiki.com/SamvaHQ/samva).
 
 ## Start here
 
@@ -25,54 +26,70 @@ Setup guides: [Claude Code](https://samva.dev/docs/integrations/claude-code),
 [Cursor](https://samva.dev/docs/integrations/cursor), and
 [opencode](https://samva.dev/docs/integrations/opencode).
 
-**From code.** Create a mailbox on your organization's hosted mail domain, which needs no DNS
-setup. Read the domain from `whoami`; it can differ from the organization slug. The address
-receives mail at once, and it can send once its `sendingStatus` is `ready`:
+**From code.** [Install the SDK and choose a sender](https://samva.dev/docs/developers#step-2-install-the-sdk).
+For a mailbox reply or send, use a mailbox you already have. If you need a new one,
+[set it up with an administrator](./cookbooks/mailboxes.md#create-a-mailbox-and-a-scoped-key)
+first. Add `samva` to your application and use a server-side key with `read` and `send`
+access to the selected mailbox.
+
+```sh
+npm install samva
+```
+
+Set `SAMVA_API_KEY` and `SAMVA_MAILBOX_ID` in your server environment.
+Start with a read. Check that the returned mailbox is the one you intended and that
+its email endpoint is ready. A pending sender can take time to become ready.
 
 ```ts
 import { createClient } from "samva";
 
-const samva = createClient({ apiKey: process.env.SAMVA_API_KEY! });
+const apiKey = process.env.SAMVA_API_KEY;
+const id = process.env.SAMVA_MAILBOX_ID;
+if (!apiKey || !id) throw new Error("Set the API key and mailbox ID first");
 
-const { organization } = await samva.whoami.get();
-let mailbox = await samva.mailboxes.create({
-  endpoint: { channel: "email", address: `support@${organization.hostedMailDomain}` },
-  name: "Support",
-});
+const samva = createClient({ apiKey });
+const mailbox = await samva.mailboxes.get({ id });
+console.log(mailbox.id, mailbox.name, mailbox.sendingStatus);
+```
 
-while (mailbox.sendingStatus === "pending") {
-  await new Promise((resolve) => setTimeout(resolve, 5_000));
-  mailbox = await samva.mailboxes.get({ id: mailbox.id });
-}
-if (mailbox.sendingStatus !== "ready") throw new Error("Sending setup failed; contact support.");
+The next block sends a real message. Use a test inbox you control for `TEST_RECIPIENT`
+and a new `REQUEST_ID` for this one request. Keep that ID and the same content if
+you need to retry a lost response.
+
+```ts
+const to = process.env.TEST_RECIPIENT;
+const requestId = process.env.REQUEST_ID;
+if (!to || !requestId) throw new Error("Set a test recipient and a request ID");
+if (mailbox.sendingStatus !== "ready") throw new Error("Check the mailbox's sending status");
 
 const receipt = await samva.mailboxes.sendMessage(
-  {
-    id: mailbox.id,
-    to: ["customer@example.com"],
-    subject: "Your support request",
-    text: "We are looking into your request.",
-  },
-  { idempotencyKey: "support-request-123" },
+  { id: mailbox.id, to: [to], subject: "Support request", text: "We received your request." },
+  { idempotencyKey: "support-" + requestId },
 );
 console.log(receipt.state, receipt.actionId);
 ```
 
-The receipt records the send; it does not confirm delivery. Its `state` shows whether the send
-waits for a person's approval, waits in the queue (a new organization's first sends wait on email
-onboarding review), or was accepted. See
-[mailbox approvals and receipts](https://samva.dev/docs/mailboxes/approvals) to follow it.
+Follow the same action in [mailbox approvals and receipts](https://samva.dev/docs/mailboxes/approvals).
+A person may need to approve it. Queued mail can be waiting on sender readiness or
+onboarding review. Acceptance does not confirm recipient delivery.
 
-**From a terminal.**
+**From a terminal.** Install Node.js and the [CLI](https://samva.dev/docs/developers/cli).
+Use a shell without `SAMVA_API_KEY` so you're working as the signed-in person.
 
 ```sh
 npm install -g @samva/cli
 samva login
-samva org use your-org-slug          # `samva org list` shows your organizations
-domain=$(samva org current --json | jq -r .data.organization.hostedMailDomain)
-samva mailboxes create --address "support@$domain" --name Support
-samva mailboxes get mbx_...          # each address's sending status
-samva mailboxes events mbx_...
+samva org list
+samva org use your-org-slug
+samva whoami
+samva mailboxes list
+```
+
+Choose the existing mailbox ID, set `SAMVA_MAILBOX_ID` and then start the stream.
+
+```sh
+samva mailboxes get "$SAMVA_MAILBOX_ID"
+samva mailboxes events "$SAMVA_MAILBOX_ID"
 ```
 
 Answer an inbound message with `mailboxes.reply` and its `messageId`. Samva sets the recipients,
@@ -130,6 +147,7 @@ Auth and email:
 Agents and mailboxes:
 
 - [`Mailboxes`](./cookbooks/mailboxes.md)
+- [`WhatsApp onboarding agent`](./cookbooks/onboarding-agent.md)
 - [`Inbound email replies`](./cookbooks/inbound-email.md)
 
 Agent frameworks:
@@ -171,6 +189,10 @@ Agents and mailboxes:
 - [`mailbox-agent`](./examples/mailbox-agent) — an agent that follows a mailbox
   event stream and answers email and WhatsApp in approval mode, plus the same
   behavior as an agent module with a `mailbox.message.received` handler.
+- [`mailbox-agent-chat-sdk`](./examples/mailbox-agent-chat-sdk) — a Chat SDK adapter
+  that receives signed events and posts governed replies.
+- [`onboarding-agent`](./examples/onboarding-agent) — a WhatsApp onboarding module
+  with local checks for permissions and approval rules.
 - [`mailbox-agent-claude`](./examples/mailbox-agent-claude) — an agent that asks
   Claude to draft each reply to a mailbox's email and WhatsApp messages and sends
   it held for a person's approval.
@@ -215,7 +237,14 @@ Frameworks, auth, and templates:
 - [`tsx-template-samva`](./examples/tsx-template-samva) — a `defineTemplate`
   email project: check, render, preview, and publish with the Samva CLI.
 
-## Getting started
+## Run a single example
+
+Open the example directory and follow its README. Install Bun and run `bun install`
+and `bun run typecheck` there. Use `bun run test` when provided. The Supabase example
+also needs Deno. Commands that start an agent, publish a module or send email can
+use real credentials, so run the offline checks first.
+
+## Develop this repository
 
 This is a [Bun](https://bun.com) + [Turborepo](https://turborepo.com) monorepo.
 

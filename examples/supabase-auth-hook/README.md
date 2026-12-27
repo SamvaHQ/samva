@@ -1,81 +1,65 @@
 # Supabase Auth Send Email Hook with Samva
 
-This example runs a Supabase Edge Function for the Supabase Auth Send Email Hook.
-Supabase signs each hook request with Standard Webhooks headers.
-The function verifies the raw request body and renders a React Email template.
-It uses Deno's built-in `fetch` to send a `POST` request to
-`https://api.samva.dev/v1/messages` with `x-api-key` and `Content-Type: application/json` headers.
-No Samva SDK is required.
+Check the complete hook before switching auth delivery. The Edge Function verifies the signed
+request, renders React Email and calls Samva with Deno's `fetch`. It supports signup, invites,
+magic links, recovery, email changes and reauthentication.
 
-This example omits the optional `from` field, so Samva uses the verified sender
-configured for your organization.
+## Run the offline proof first
 
-## Configure
-
-Create `supabase/functions/.env` from the example file:
+Install Bun and Deno 2. From this directory, run the following commands. Package installation
+and the first Deno check can download dependencies. The tests sign local fixtures and replace
+the network transport. No service, key or Supabase project is needed for the tests.
 
 ```sh
-cp supabase/functions/.env.example supabase/functions/.env
-```
-
-Set:
-
-```sh
-SAMVA_API_KEY=samva_sk_live_...
-SEND_EMAIL_HOOK_SECRET='v1,whsec_<base64-secret>'
-SUPABASE_PROJECT_REF=your-project-ref
-```
-
-`SUPABASE_PROJECT_REF` builds links like
-`https://<project-ref>.supabase.co/auth/v1/verify`. Use `SUPABASE_AUTH_URL`
-instead when your auth endpoint is not the hosted Supabase URL.
-
-## Supabase hook config
-
-`supabase/config.toml` enables the Send Email Hook:
-
-```toml
-[auth.hook.send_email]
-enabled = true
-uri = "http://host.docker.internal:54321/functions/v1/send-email"
-secrets = "env(SEND_EMAIL_HOOK_SECRET)"
-```
-
-Enabling the hook overrides Supabase's built-in email and Custom SMTP sending for
-the covered auth flows.
-
-Before deploying, set `verify_jwt = false` only under `[functions.send-email]`
-in `supabase/config.toml` to disable the platform JWT check for this function.
-The Auth hook fires before a user JWT exists, so the handler authenticates each
-request by verifying its hook signature.
-See [Hook config](https://samva.dev/docs/integrations/supabase-auth#hook-config).
-
-## Run locally
-
-Serve the Edge Function locally without JWT verification:
-
-```sh
-supabase functions serve send-email --no-verify-jwt
-```
-
-A successful hook returns an empty `200`.
-Invalid signatures return `401`.
-If Samva rejects the send or is unreachable, the hook returns `502` with the
-body `send failed` and never exposes Samva's response.
-Other dispatch errors, such as an unsupported action or a missing Supabase Auth
-URL, return `500`.
-
-## Test
-
-The tests run offline, sign fixture payloads locally, and stub `fetch`.
-
-```sh
+bun install
 bun run test
 bun run typecheck
 bun run smoke
 ```
 
-The dispatch covers the core Supabase Auth email actions: `signup`, `invite`,
-`magiclink`, `recovery`, `email_change`, and `reauthentication`. Notification
-actions and the bare `email` OTP action fail loudly until you add an explicit
-case for them.
+Inspect [the fixtures and assertions](./supabase/functions/send-email/send-email.test.ts).
+The secure email-change case expects one acceptance per address, even if the first response
+is lost or the second send fails. No code or link is used as a retry key.
+
+## Configure a test project
+
+1. Inventory every email action enabled in Supabase. Add and test any missing handler before
+   switching. Notification actions and bare `email` OTP requests are unsupported here.
+2. Copy `supabase/functions/.env.example` to `supabase/functions/.env` for local testing.
+   Keep this file private. Set `SAMVA_API_KEY` and `SAMVA_FROM` on the function. Pick a
+   [ready sender](https://samva.dev/docs/channels/email/send-an-email) such as an address
+   on your organization's hosted mail domain. Verify the key can use that sender.
+3. Give Supabase Auth and this function the same `SEND_EMAIL_HOOK_SECRET`.
+   The local [configuration](./supabase/config.toml) resolves the variable for Auth from the
+   Supabase CLI environment. Set it there too. Keep the API key out of Auth and the browser.
+4. Set `SUPABASE_AUTH_URL` to the origin the recipient can open, such as
+   `http://127.0.0.1:54321` for a browser on the development machine. For a hosted project,
+   set `SUPABASE_PROJECT_REF` to build `https://<project-ref>.supabase.co` or use the supplied
+   `SUPABASE_URL`. The explicit Auth origin wins, followed by the project ref.
+5. For local integration only, install the Supabase CLI and a container runtime. From this
+   example, start an isolated test project and serve the function.
+
+```sh
+supabase start
+supabase functions serve send-email
+```
+
+Auth reaches the function through `http://host.docker.internal:54321/functions/v1/send-email`.
+That internal address never belongs in an email. The local config disables JWT verification
+only for `send-email`. The [handler](./supabase/functions/send-email/handler.ts) verifies
+the raw signed body before reading it. Anyone with this URL can attempt a request. Never
+remove that signature check.
+
+## Verify before switching
+
+Local integration with a working API key can send real mail. Use a controlled test inbox
+and verify each enabled flow, including both addresses for secure email changes. Check that
+each intended message is accepted once, that its link opens the expected Auth host, and
+that the code works before it expires. For hosted use, configure the deployed function's
+secrets and register `https://<project-ref>.supabase.co/functions/v1/send-email` in Auth.
+
+Enabling the hook replaces Supabase's built-in or custom SMTP delivery for these flows.
+Keep the prior configuration available. If the checks fail, restore that path, reconcile
+pending messages and request a fresh challenge when necessary. Read the
+[troubleshooting and retry guide](../../cookbooks/supabase-auth.md#recover-a-failed-request)
+before replaying anything.

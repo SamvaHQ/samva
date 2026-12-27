@@ -1,242 +1,95 @@
 # Supabase Auth Send Email Hook with Samva
 
-Use a Supabase Auth Send Email Hook when you want Supabase to keep owning
-authentication while Samva sends the transactional email.
-Supabase calls an HTTP endpoint you control.
-The endpoint verifies the signed raw body, renders a template, and sends the
-email to Samva with Deno's built-in `fetch`.
-No Samva SDK is required.
+Use the [complete Edge Function](../examples/supabase-auth-hook) when Supabase Auth calls
+a signed HTTP hook. The [short signup example](https://samva.dev/docs/integrations/supabase-auth)
+illustrates one action. A project with other actions enabled needs a handler for each of them.
+Keep the current email path active until you have tested every enabled flow.
 
-This replaces Supabase's built-in email and Custom SMTP path for the covered auth
-flows.
-You don't need an SMTP host, username, or password.
-This example omits the optional `from` field, so Samva uses the verified sender
-configured for your organization.
+## Install and verify
 
-The runnable example lives in
-[`examples/supabase-auth-hook`](../examples/supabase-auth-hook).
-
-## Install
-
-Inside your hook project:
+Use Bun for the signed fixtures and Deno 2 for the Edge Function. The
+[import map](../examples/supabase-auth-hook/deno.json) pins the Deno dependencies.
+From `examples/supabase-auth-hook`, run the offline proof.
 
 ```sh
-bun add react-email standardwebhooks react react-dom
+bun install
+bun run test
+bun run typecheck
+bun run smoke
 ```
 
-For a Supabase Edge Function, map those imports in `deno.json`:
-
-```json
-{
-  "imports": {
-    "react": "npm:react@19.3.1",
-    "react/jsx-runtime": "npm:react@19.3.1/jsx-runtime",
-    "react-email": "npm:react-email@6.11.6",
-    "standardwebhooks": "npm:standardwebhooks@1.1.1"
-  }
-}
-```
+The [test file](../examples/supabase-auth-hook/supabase/functions/send-email/send-email.test.ts)
+signs synthetic payloads locally. It checks tampering, expired signatures, missing configuration,
+a lost response, changed content and a partially successful email change. The tests stub
+`fetch`. Use a separate test project for an end-to-end delivery check.
 
 ## Configure the Supabase hook
 
-In `supabase/config.toml`:
+Follow the [local and hosted setup](../examples/supabase-auth-hook/README.md#configure-a-test-project).
+The Supabase CLI and a container runtime are only needed for the local stack. The
+[config](../examples/supabase-auth-hook/supabase/config.toml) sets `verify_jwt = false` under
+`[functions.send-email]` because a user may have no session yet. Other functions keep their own
+settings. The [verifier](../examples/supabase-auth-hook/supabase/functions/send-email/verify.ts)
+checks the original body, signed ID, timestamp and signature using `SEND_EMAIL_HOOK_SECRET`.
 
-```toml
-[auth.hook.send_email]
-enabled = true
-uri = "https://<your-endpoint>"
-secrets = "env(SEND_EMAIL_HOOK_SECRET)"
-```
-
-For local Supabase CLI development, point the URI at the served Edge Function:
-
-```toml
-uri = "http://host.docker.internal:54321/functions/v1/send-email"
-```
-
-Set server-only secrets in `supabase/functions/.env` locally or in your hosted
-Supabase Function environment:
-
-```sh
-SAMVA_API_KEY=samva_sk_live_...
-SEND_EMAIL_HOOK_SECRET='v1,whsec_<base64-secret>'
-SUPABASE_PROJECT_REF=your-project-ref
-```
-
-For local development, serve the function without JWT verification:
-
-```sh
-supabase functions serve send-email --no-verify-jwt
-```
-
-Before deploying, set `verify_jwt = false` only under `[functions.send-email]`
-in `supabase/config.toml` to disable the platform JWT check for this function.
-The Auth hook fires before a user JWT exists, so the handler authenticates each
-request by verifying its hook signature.
-See [Hook config](https://samva.dev/docs/integrations/supabase-auth#hook-config).
-
-## Verify the request
-
-Read the raw body first.
-Standard Webhooks signs the exact bytes Supabase sends.
-`JSON.parse` must happen after verification.
-
-```ts
-import { Webhook } from "standardwebhooks";
-
-function normalizeSupabaseWebhookSecret(secret: string): string {
-  const trimmed = secret.trim();
-  if (trimmed.startsWith("v1,whsec_")) {
-    return trimmed.slice("v1,whsec_".length);
-  }
-  if (trimmed.startsWith("whsec_")) {
-    return trimmed.slice("whsec_".length);
-  }
-  return trimmed;
-}
-
-async function verifyRequest(request: Request, secret: string) {
-  const rawBody = await request.text();
-  const headers = Object.fromEntries(request.headers);
-  const webhook = new Webhook(normalizeSupabaseWebhookSecret(secret));
-
-  return webhook.verify(rawBody, headers);
-}
-```
-
-Return `401` when verification fails.
-A valid request continues to dispatch by `email_data.email_action_type`.
+Keep `SAMVA_API_KEY` and `SAMVA_FROM` on the function. Pass a bare sender address to the
+function, which sends `from: { email: from }`. A verified domain alone doesn't select a
+sender. [Verify the sender and check for onboarding review](https://samva.dev/docs/channels/email/send-an-email)
+before relying on a short-lived code. The template is rendered to strings, so the example
+explicitly disables mailbox history and open and click tracking.
 
 ## Build the verify link
 
-Use the Supabase Auth verify endpoint and `token_hash`.
-Do not use the raw six-digit `token`.
-
-```ts
-function buildVerifyURL(emailData: EmailData) {
-  const params = new URLSearchParams({
-    token: emailData.token_hash,
-    type: emailData.email_action_type,
-    redirect_to: emailData.redirect_to || emailData.site_url,
-  });
-
-  return `https://${Deno.env.get("SUPABASE_PROJECT_REF")}.supabase.co/auth/v1/verify?${params}`;
-}
-```
-
-`signup`, `invite`, `magiclink`, and `recovery` are link-first.
-`reauthentication` is OTP-only.
-`email_change` can be one email or two emails depending on the project's Secure
-Email Change setting.
-The example handles both documented token and hash pairs.
+Use a browser-reachable origin. The function prefers `SUPABASE_AUTH_URL`, then a hosted
+origin derived from `SUPABASE_PROJECT_REF`, then `SUPABASE_URL`. The
+[URL builder](../examples/supabase-auth-hook/supabase/functions/send-email/verify-url.ts)
+sets `token` to the token hash, `type` to the action and `redirect_to` to the supplied
+destination or site URL. Check your Supabase redirect allowlist. Never put the internal
+container address in a message.
 
 ## Dispatch the core actions
 
-```tsx
-import { render, toPlainText } from "react-email";
+| Action                                      | Recipient and content                                                                                     |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `signup`, `invite`, `magiclink`, `recovery` | The current email receives a verification link.                                                           |
+| `reauthentication`                          | The current email receives the one-time code. No link.                                                    |
+| `email_change` with one confirmation        | The new email receives a link using `token_hash`, with `token_new` or the single `token`.                 |
+| `email_change` with two confirmations       | The current address uses `token` and `token_hash_new`. The new address uses `token_new` and `token_hash`. |
 
-import { ConfirmSignup, EmailChange, Invite, MagicLink, Reauth, Recovery } from "./emails";
+The [Supabase field mapping](https://supabase.com/docs/guides/auth/auth-hooks/send-email-hook)
+is easy to reverse. The combined case validates both targets before sending. The
+[dispatcher](../examples/supabase-auth-hook/supabase/functions/send-email/dispatch.tsx)
+renders the [components](../examples/supabase-auth-hook/supabase/functions/send-email/emails)
+and a plain-text version. Unsupported notifications and the bare `email` OTP action return
+an error. Add a signed fixture and explicit case before enabling either.
 
-class SamvaSendError extends Error {}
+## Recover a failed request
 
-async function renderForAction(emailData: EmailData, target: DeliveryTarget) {
-  switch (emailData.email_action_type) {
-    case "signup": {
-      const html = await render(<ConfirmSignup url={target.verifyURL!} />);
-      return { subject: "Confirm your email", html, text: toPlainText(html) };
-    }
-    case "invite": {
-      const html = await render(<Invite url={target.verifyURL!} />);
-      return { subject: "You're invited", html, text: toPlainText(html) };
-    }
-    case "magiclink": {
-      const html = await render(<MagicLink url={target.verifyURL!} />);
-      return { subject: "Your magic link", html, text: toPlainText(html) };
-    }
-    case "recovery": {
-      const html = await render(<Recovery url={target.verifyURL!} />);
-      return { subject: "Reset your password", html, text: toPlainText(html) };
-    }
-    case "email_change": {
-      const html = await render(<EmailChange url={target.verifyURL!} otp={target.otp} />);
-      return { subject: "Confirm email change", html, text: toPlainText(html) };
-    }
-    case "reauthentication": {
-      const html = await render(<Reauth otp={target.otp!} />);
-      return { subject: "Confirm it's you", html, text: toPlainText(html) };
-    }
-    default:
-      throw new Error(`Unhandled email_action_type: ${emailData.email_action_type}`);
-  }
-}
+| HTTP status              | What to check                                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `200` with an empty body | Samva returned an ID for every target. Check [message logs](https://samva.dev/docs/developers/message-logs) for delivery or delay.             |
+| `400` or `405`           | Check the action, required fields and POST method.                                                                                             |
+| `401`                    | Check the raw request, timestamp and signing secret on each side. Do not bypass verification.                                                  |
+| `500`                    | Check configuration, the browser-facing origin and rendering. A missing required startup secret can prevent the function from starting at all. |
+| `502`                    | One acceptance was unconfirmed. Inspect the protected acceptance records before trying again.                                                  |
 
-async function sendAuthEmail(target: DeliveryTarget, rendered: RenderedEmail) {
-  const apiKey = Deno.env.get("SAMVA_API_KEY")?.trim();
-  if (!apiKey) throw new Error("Missing SAMVA_API_KEY");
+The function records the opaque send key and message ID after each confirmed acceptance.
+Restrict access to those records. Never log an event body, signature, address, OTP, link,
+key credential or provider response. For production, persist the mapping with the logical
+notification before you automate recovery across new hook IDs.
 
-  const response = await fetch("https://api.samva.dev/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      to: [{ email: target.email }],
-      channel: "email",
-      email: rendered,
-    }),
-    // Never follow a redirect with the API key attached.
-    redirect: "error",
-  }).catch(() => null);
-  if (!response) throw new SamvaSendError("Could not reach Samva");
-  if (!response.ok) throw new SamvaSendError(`Samva returned HTTP ${response.status}`);
-}
-```
+The verified `webhook-id` and action identify a submission. Email changes additionally
+use `current` and `new` roles, independent of array order. A replay with the same ID and
+identical body returns the original acceptance for an already accepted role within
+[Samva's 24-hour window](https://samva.dev/docs/developers/rest-api#idempotency).
+Wait for `Retry-After` on an in-progress conflict. Stop on changed content. Reconcile by
+message ID before a manual resubmission or a retry under a different ID. After the replay
+window, the same key can send again. An expired challenge needs a new auth request.
 
-The default branch is deliberate.
-Supabase has notification action types and a bare `email` OTP action.
-This recipe rejects them until you add explicit templates.
+[Supabase gives HTTP hooks five seconds including retries](https://supabase.com/docs/guides/auth/auth-hooks).
+Its retryable responses require `429` or `503` and a nonempty `Retry-After`. This example's
+`502` does not request an automatic retry. If delivery consistently exceeds that budget,
+use a durable per-target handoff and acknowledge only after it succeeds.
 
-## Return the right status
-
-Supabase documents an empty `200` response as success.
-
-```ts
-return new Response(null, { status: 200 });
-```
-
-For bad signatures, return `401`.
-If Samva rejects the send or is unreachable, catch `SamvaSendError` and return
-`502` with the body `send failed`.
-Never forward Samva's response to Supabase.
-Return `500` for other dispatch errors, such as an unsupported action or a
-missing Supabase Auth URL.
-
-## Templating
-
-Keep the hook minimal.
-Render a React Email component to HTML.
-Derive the text fallback with `toPlainText`.
-
-```tsx
-import { render, toPlainText } from "react-email";
-
-const html = await render(<ConfirmSignup url={verifyURL} />);
-const text = toPlainText(html);
-```
-
-For richer templates, previews, Tailwind, and shared components, use the
-[React Email cookbook](./react-email.md).
-This Supabase recipe only owns the hook seam and the action dispatch.
-
-## Choosing the auth guide
-
-- Use this guide for Supabase Auth, where Supabase calls a signed HTTP hook.
-- Use the [Better Auth cookbook](./better-auth.md) when your app uses Better Auth
-  callbacks directly.
-- Use the React Email cookbook when your question is template rendering rather
-  than auth-provider wiring.
-
-Official references:
-
-- [Supabase Send Email Hook](https://supabase.com/docs/guides/auth/auth-hooks/send-email-hook)
-- [Supabase Auth Hooks](https://supabase.com/docs/guides/auth/auth-hooks)
-- [Supabase Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
-- [Samva](https://samva.dev)
+For other integration paths, see [Better Auth](./better-auth.md) or
+[React Email rendering](./react-email.md).

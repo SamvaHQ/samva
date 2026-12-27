@@ -8,68 +8,81 @@ import { samva } from "../../../../lib/samva";
 export const runtime = "edge";
 
 export async function POST(request: NextRequest) {
-  let event: Awaited<ReturnType<typeof verifyWebhook>>;
+  const signingSecret = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
+  if (!signingSecret) return new Response("Webhook not configured", { status: 503 });
 
+  let event: Awaited<ReturnType<typeof verifyWebhook>>;
   try {
-    event = await verifyWebhook(request);
+    event = await verifyWebhook(request, { signingSecret });
   } catch {
     return new Response("Verification failed", { status: 400 });
   }
 
-  switch (event.type) {
-    case "user.created": {
-      const email =
-        event.data.email_addresses.find(
-          (address) => address.id === event.data.primary_email_address_id,
-        )?.email_address ?? event.data.email_addresses[0]?.email_address;
+  const eventId = request.headers.get("svix-id")?.trim();
+  if (!eventId) return new Response("Missing event ID", { status: 400 });
+  if (event.type !== "user.created" && event.type !== "email.created")
+    return new Response(null, { status: 204 });
+  if (
+    event.type === "email.created" &&
+    (event.data.delivered_by_clerk || event.data.suppression_reason)
+  ) {
+    return new Response(null, { status: 204 });
+  }
 
-      if (!email) {
-        break;
-      }
+  const from = process.env.SAMVA_FROM?.trim();
+  if (!from) return new Response("Sender unavailable", { status: 503 });
+
+  try {
+    if (event.type === "user.created") {
+      const email = event.data.email_addresses.find(
+        (address) => address.id === event.data.primary_email_address_id,
+      )?.email_address;
+      if (!email?.trim()) return new Response("Missing primary email", { status: 422 });
 
       const html = await render(
         WelcomeEmail(event.data.first_name ? { firstName: event.data.first_name } : {}),
       );
-
-      await samva.messages.send({
-        to: [{ email }],
-        channel: "email",
-        email: {
-          subject: "Welcome",
-          html,
-          text: toPlainText(html),
+      const receipt = await samva.messages.send(
+        {
+          from: { email: from },
+          to: [{ email }],
+          channel: "email",
+          email: { subject: "Welcome", html, text: toPlainText(html) },
         },
-      });
-
-      break;
-    }
-
-    case "email.created": {
-      // Custom-delivery mode: turn off "Delivered by Clerk" for a Clerk email template.
-      // Clerk still renders the auth email, then Samva delivers it from your verified sender.
-      const to = event.data.to_email_address;
-      const html = event.data.body ?? undefined;
-      const text = event.data.body_plain ?? undefined;
-
-      if (!to || (!html && !text)) {
-        break;
+        { idempotencyKey: `clerk-welcome-${eventId}` },
+      );
+      if (!receipt?.id) throw new Error("Missing receipt");
+    } else if (event.type === "email.created") {
+      const { delivered_by_clerk, to_email_address: to, subject, body, body_plain } = event.data;
+      if (
+        delivered_by_clerk !== false ||
+        !to?.trim() ||
+        !subject?.trim() ||
+        (!body?.trim() && !body_plain?.trim())
+      ) {
+        return new Response("Incomplete notification", { status: 422 });
       }
-
-      await samva.messages.send({
-        to: [{ email: to }],
-        channel: "email",
-        email: {
-          subject: event.data.subject ?? "Clerk email",
-          html,
-          text,
+      const receipt = await samva.messages.send(
+        {
+          from: { email: from },
+          to: [{ email: to }],
+          channel: "email",
+          mailboxHistory: { visibility: "off" },
+          email: {
+            subject,
+            html: body || undefined,
+            text: body_plain || undefined,
+            tracking: { opens: false, clicks: false },
+          },
         },
-      });
-
-      // To render your own template instead, branch on event.data.slug and inspect
-      // event.data.data from a first live event. Clerk documents otp_code for verification email.
-      break;
+        { idempotencyKey: `clerk-auth-${eventId}` },
+      );
+      if (!receipt?.id) throw new Error("Missing receipt");
     }
+  } catch {
+    // Provider errors can contain the rendered message, including a single-use link.
+    return new Response("Handoff failed", { status: 502 });
   }
 
-  return new Response("OK", { status: 200 });
+  return new Response(null, { status: 204 });
 }

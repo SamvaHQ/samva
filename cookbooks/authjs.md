@@ -1,14 +1,8 @@
 # Auth.js with Samva
 
-Send Auth.js and NextAuth magic-link email through Samva.
-Own the email provider's `sendVerificationRequest` callback.
-Auth.js already has the right seam.
-Clone the shape of its HTTP email providers.
-Replace the provider API call with `samva.messages.send`.
-
-This is a cookbook, not a package.
-Auth.js email providers are plain config objects.
-There is no useful `@samva/authjs` wrapper to install.
+Use Auth.js to create, store and consume the verification token. Use Samva to deliver
+the link from the email provider's `sendVerificationRequest` callback. This example
+assumes an existing Next.js app with an Auth.js database adapter.
 
 ## Install
 
@@ -29,20 +23,23 @@ Auth.js also needs `AUTH_SECRET`. Generate one with its CLI:
 npx auth secret
 ```
 
-You do not need `EMAIL_FROM`.
-Samva sends from the verified sender on your account.
+Choose a [ready sender](https://samva.dev/docs/channels/email/send-an-email) for
+`SAMVA_FROM` in the server environment. Pass its bare address. Check the key can
+use this sender and that onboarding review won't delay a short-lived link. Do not log
+the URL, message body or exception from a sign-in attempt.
 
 ## Create the provider
 
-`SamvaEmail()` is a custom Auth.js email provider.
-The provider-level `from` value is an empty string only because Auth.js' email
-provider type still carries that field.
-It is never sent to Samva.
+Keep the database adapter from your existing Auth.js configuration. The import
+below represents that configured adapter. This provider disables tracking and shared
+mailbox history on each sign-in email.
 
 ```ts
 import NextAuth from "next-auth";
 import type { EmailConfig } from "next-auth/providers/email";
 import { createClient } from "samva";
+
+import { adapter } from "@/lib/auth-adapter";
 
 const apiKey = process.env.SAMVA_API_KEY;
 if (!apiKey) {
@@ -50,13 +47,15 @@ if (!apiKey) {
 }
 
 const samva = createClient({ apiKey });
+const from = process.env.SAMVA_FROM?.trim();
+if (!from) throw new Error("Set SAMVA_FROM");
 
-function SamvaEmail(config: Partial<EmailConfig> = {}): EmailConfig {
+function SamvaEmail(from: string, config: Partial<EmailConfig> = {}): EmailConfig {
   return {
     id: "samva",
     type: "email",
     name: "Email",
-    from: "",
+    from,
     maxAge: 24 * 60 * 60,
     async sendVerificationRequest({ identifier: to, url }) {
       const { host } = new URL(url);
@@ -64,9 +63,12 @@ function SamvaEmail(config: Partial<EmailConfig> = {}): EmailConfig {
       const text = `Sign in to ${host}\n${url}\n`;
 
       await samva.messages.send({
+        from: { email: from },
+        mailboxHistory: { visibility: "off" },
         to: [{ email: to }],
         channel: "email",
         email: {
+          tracking: { opens: false, clicks: false },
           subject: `Sign in to ${host}`,
           html,
           text,
@@ -78,8 +80,8 @@ function SamvaEmail(config: Partial<EmailConfig> = {}): EmailConfig {
 }
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  // adapter: <your database adapter>,
-  providers: [SamvaEmail()],
+  adapter,
+  providers: [SamvaEmail(from)],
 });
 ```
 
@@ -146,27 +148,13 @@ export function MagicLinkEmail({ host, url }: { host: string; url: string }) {
 }
 ```
 
-Then replace the plain string body in `sendVerificationRequest`:
+In your auth module, import `render` and `toPlainText` from `react-email` and
+`MagicLinkEmail` from the file you just created. Replace only the `html` and `text`
+declarations in `sendVerificationRequest`. Keep the same delivery options.
 
 ```tsx
-import { render, toPlainText } from "react-email";
-import { MagicLinkEmail } from "./emails/magic-link";
-
-async sendVerificationRequest({ identifier: to, url }) {
-  const { host } = new URL(url);
-  const html = await render(<MagicLinkEmail host={host} url={url} />);
-  const text = toPlainText(html);
-
-  await samva.messages.send({
-    to: [{ email: to }],
-    channel: "email",
-    email: {
-      subject: `Sign in to ${host}`,
-      html,
-      text,
-    },
-  });
-}
+const html = await render(<MagicLinkEmail host={host} url={url} />);
+const text = toPlainText(html);
 ```
 
 `render` is async. `toPlainText` is sync.
@@ -181,16 +169,22 @@ import Nodemailer from "next-auth/providers/nodemailer";
 import { createClient } from "samva";
 
 const samva = createClient({ apiKey: process.env.SAMVA_API_KEY! });
+const from = process.env.SAMVA_FROM?.trim();
+if (!from) throw new Error("Set SAMVA_FROM");
 
 Nodemailer({
   // Nodemailer() still requires a server option even when this callback owns delivery.
   server: process.env.EMAIL_SERVER,
+  from,
   async sendVerificationRequest({ identifier: to, url }) {
     const { host } = new URL(url);
     await samva.messages.send({
+      from: { email: from },
+      mailboxHistory: { visibility: "off" },
       to: [{ email: to }],
       channel: "email",
       email: {
+        tracking: { opens: false, clicks: false },
         subject: `Sign in to ${host}`,
         html: `<p><a href="${url}">Sign in to ${host}</a></p>`,
         text: `Sign in to ${host}\n${url}\n`,
@@ -209,10 +203,11 @@ is already built around that provider.
 
 ## Notes and FAQ
 
-**Why no `from` or `EMAIL_FROM`?** The `from` field is optional and defaults to the verified
-sender on your account, so this integration does not require one.
-The empty provider-level `from` above exists only to satisfy Auth.js' email
-provider shape.
+**Can I rely on a default?** Yes, if the [default or sole eligible
+sender](https://samva.dev/docs/channels/email/send-an-email#omit-from) is the intended
+one. The examples supply `from` explicitly. Before enabling login, check a test link
+arrives intact and stays out of shared Sent mail. Use the message ID to investigate
+a delay. An accepted send can still be waiting for delivery.
 
 **Does this run on the edge?** The Samva send is edge-safe because the SDK is
 `fetch`-based.
@@ -227,5 +222,5 @@ middleware, and full `auth.ts` with the adapter elsewhere.
 See the [Auth.js v5 migration guide](https://authjs.dev/getting-started/migrating-to-v5).
 
 **Can I track delivery and bounces?** Use Samva webhooks for delivery events.
-The [Samva webhooks docs](https://samva.dev/docs/integrations/webhooks) cover
+The [Samva webhooks docs](https://samva.dev/docs/platform/webhooks) cover
 signature verification and event handling.
