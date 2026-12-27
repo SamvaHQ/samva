@@ -19,12 +19,13 @@ stays about mailbox mechanics. Replace it with your own logic.
 ## Safety stance
 
 - **Decision rules.** Set a mailbox-scoped key policy, or the module's manifest `policy`, with
-  `{ match: { effect: "write" }, atLeast: "person" }`. Policy reads return `version`; replacements must send that value as `ifVersion`. Reload and review current rules after a `409` conflict. A reply returns `state: "approvalRequired"` and an `actionId`; nothing is
-  sent until a person approves it with a person's OAuth credential in the dashboard, the CLI
-  (`samva login`), or `samva.mailboxes.approveAction`. Approval and denial carry the observed
-  `decision.reviewRound`; CLI commands require `--review-round`. A person, or an organization-wide
-  API key, sets the rule; the agent's own key cannot set or lift it, and no API key can approve a
-  send.
+  `{ match: { effect: "write" }, atLeast: "person" }`. Policy reads return `version`.
+  Send that value as `ifVersion` on replacement. Reload and review the rules
+  after a `409` conflict. A reply returns `state: "approvalRequired"` and an
+  `actionId`. A different person with mailbox `admin` access must
+  [review that exact reply](../../cookbooks/mailboxes.md#review-one-held-reply).
+  Approval and denial carry the displayed `decision.reviewRound`. CLI commands
+  require `--review-round`. The agent key cannot set the rule or decide.
 - **Least privilege.** The module registers one handler, and its `ctx.samva` reads the event's
   mailbox and replies to the received message; any other operation fails with HTTP 403. The key
   reaches one mailbox.

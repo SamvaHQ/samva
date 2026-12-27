@@ -116,16 +116,12 @@ after the turn so a restart resumes from the next event.
 
 ## The approval rule
 
-The agent uses a mailbox-scoped key with a `write` minimum of `person`:
-
-```ts
-rules: [{ match: { effect: "write" }, atLeast: "person" }];
-```
-
-A reply then returns `state: "approvalRequired"`, and nothing is sent until a person approves it in
-the dashboard or with `samva login`. An API key can never approve a send. A message that talks the
-agent into a bad reply still waits for a person. Create the mailbox, key, and policy as shown in the
-[mailboxes cookbook](./mailboxes.md#create-a-mailbox-and-a-scoped-key).
+Have an administrator [set up a mailbox-scoped key](./mailboxes.md#create-a-mailbox-and-a-scoped-key)
+with the rule `{ match: { effect: "write" }, atLeast: "person" }`. With that rule,
+an agent reply returns `state: "approvalRequired"`. The agent cannot approve it.
+A different person with mailbox `admin` access must [review that exact reply](./mailboxes.md#review-one-held-reply).
+Match its action ID, recipient, channel, text and round before choosing approve or deny.
+A changed round requires a new review.
 
 ## WhatsApp from the same mailbox
 

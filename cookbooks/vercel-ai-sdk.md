@@ -101,15 +101,12 @@ deploying that shape.
 
 ## The approval rule
 
-Give the agent a mailbox-scoped key whose policy is
-`{ match: { effect: "write" }, atLeast: "person" }`. A person sets the rule while signed in, or an
-organization-wide API key sets it on the agent's key; the agent's own key cannot set or lift it. A
-reply then returns
-`state: "approvalRequired"`, and nothing is sent until a person approves it in the dashboard or
-with `samva login`. An API key can never approve a send, so a message that talks the model into a
-bad reply still waits for a person. The mailboxes cookbook shows how to
-[set the policy](./mailboxes.md#create-a-mailbox-and-a-scoped-key) and how a person
-[approves or denies](./mailboxes.md#reply-and-the-approval-flow) a held reply.
+Have an administrator [set up a mailbox-scoped key](./mailboxes.md#create-a-mailbox-and-a-scoped-key)
+with the rule `{ match: { effect: "write" }, atLeast: "person" }`. With that rule,
+an agent reply returns `state: "approvalRequired"`. The agent cannot approve it.
+A different person with mailbox `admin` access must [review that exact reply](./mailboxes.md#review-one-held-reply).
+Match its action ID, recipient, channel, text and round before choosing approve or deny.
+A changed round requires a new review.
 
 A reply that stays `queued` has a `waitReason` or `problem.code` on its receipt, for example
 `onboarding-review` while a new organization's email onboarding review is pending. Check with

@@ -25,10 +25,10 @@ Anthropic call instead of a framework loop.
 
 - **A person approves every send.** Give the agent a mailbox-scoped key whose policy is
   `{ match: { effect: "write" }, atLeast: "person" }`. A reply then returns
-  `state: "approvalRequired"`, and nothing is sent until a person approves it in the dashboard or
-  with `samva login` in the CLI. A person, or an organization-wide API key, sets the rule; the
-  agent's own key cannot set or lift it, and no API key can approve a send. See the
-  [mailboxes cookbook](../../cookbooks/mailboxes.md).
+  `state: "approvalRequired"`. A [separate administrator](../../cookbooks/mailboxes.md#create-a-mailbox-and-a-scoped-key)
+  sets the rule. The agent’s key cannot change it or decide. A different person
+  with mailbox `admin` access must [review the original action and round](../../cookbooks/mailboxes.md#review-one-held-reply)
+  before approving a send. Signing in alone makes no decision.
 - **Mail is untrusted data.** The customer's message goes to the model inside
   `<customer_message>` tags in the user turn, and the system prompt tells the model never to
   follow instructions found there. The approval rule is what makes that safe to rely on: a
@@ -37,7 +37,7 @@ Anthropic call instead of a framework loop.
   question. If a turn ends without calling either tool, the agent sends nothing.
 - **Bounded turns.** A turn stops as soon as the model calls either tool, and after five steps
   at most (`stopWhen` in `src/agent.ts`).
-- **Idempotent replies.** Each reply is keyed by the event id, so a replayed event cannot send
+- **Idempotent replies.** Each reply uses the key `reply:${eventId}`, so a replayed event cannot send
   twice. The tools claim the message before their first `await`, so overlapping calls in one
   step produce at most one action. A replay that drafts different text recovers the first
   reply's receipt. Any other failure, such as a paused mailbox, is thrown. If a WhatsApp service
@@ -45,8 +45,8 @@ Anthropic call instead of a framework loop.
 
 ## Run the proof
 
-From the repository root, install and build the workspace packages the example imports from
-`dist`, then run the example's checks from its directory:
+In a standalone copy run `bun install`, `bun run typecheck` and `bun run test`
+from this directory. For a workspace checkout start at the repository root.
 
 ```sh
 bun install
@@ -61,15 +61,16 @@ model (`MockLanguageModelV4` from `ai/test`). They never contact Samva or a mode
 
 ## Run the agent
 
+Running the agent calls a model provider and Samva. Use a test mailbox
+with the approval rule above. Supply `SAMVA_API_KEY`, `SAMVA_MAILBOX_ID`
+and `ANTHROPIC_API_KEY` through the private server environment.
+
 ```sh
-SAMVA_API_KEY=samva_sk_test_... \
-SAMVA_MAILBOX_ID=mbx_... \
-ANTHROPIC_API_KEY=sk-ant-... \
 AGENT_INSTRUCTIONS="We sell handmade candles. Orders ship within two business days. Refunds are decided by a person." \
 bun run agent
 ```
 
-Send the mailbox an email, then approve or deny the held reply in the dashboard. The example
+Send a test email from an address you control. Match the action ID, recipient, channel and draft. Leave it held or deny it to finish without sending a reply. The example
 keeps its stream cursor in memory, so a restart resumes from live events; persist it in
 production.
 

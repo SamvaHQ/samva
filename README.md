@@ -26,7 +26,9 @@ Setup guides: [Claude Code](https://samva.dev/docs/integrations/claude-code),
 [Cursor](https://samva.dev/docs/integrations/cursor), and
 [opencode](https://samva.dev/docs/integrations/opencode).
 
-**From code.** [Install the SDK and choose a sender](https://samva.dev/docs/developers#step-2-install-the-sdk).
+**From code.** Use Node.js 22 or newer for the SDK. For an offline test first,
+[run the mailbox fixtures](./examples/mailbox-agent/README.md#run-the-proof) with Bun.
+For a transactional message, [install the SDK and choose a sender](https://samva.dev/docs/developers#step-2-install-the-sdk).
 For a mailbox reply or send, use a mailbox you already have. If you need a new one,
 [set it up with an administrator](./cookbooks/mailboxes.md#create-a-mailbox-and-a-scoped-key)
 first. Add `samva` to your application and use a server-side key with `read` and `send`
@@ -38,7 +40,9 @@ npm install samva
 
 Set `SAMVA_API_KEY` and `SAMVA_MAILBOX_ID` in your server environment.
 Start with a read. Check that the returned mailbox is the one you intended and that
-its email endpoint is ready. A pending sender can take time to become ready.
+its email endpoint is ready. If you get `403`, confirm the organization and
+the mailbox grant with an administrator. If the sender is pending, stop and
+check its setup status before continuing. There is no need to create it again.
 
 ```ts
 import { createClient } from "samva";
@@ -73,8 +77,10 @@ Follow the same action in [mailbox approvals and receipts](https://samva.dev/doc
 A person may need to approve it. Queued mail can be waiting on sender readiness or
 onboarding review. Acceptance does not confirm recipient delivery.
 
-**From a terminal.** Install Node.js and the [CLI](https://samva.dev/docs/developers/cli).
+**From a terminal.** Install Node.js 22 or newer and the [CLI](https://samva.dev/docs/developers/cli).
 Use a shell without `SAMVA_API_KEY` so you're working as the signed-in person.
+
+Replace `your-org-slug` with a slug from the list.
 
 ```sh
 npm install -g @samva/cli
@@ -85,18 +91,23 @@ samva whoami
 samva mailboxes list
 ```
 
-Choose the existing mailbox ID, set `SAMVA_MAILBOX_ID` and then start the stream.
+Check `whoami` before
+selecting the mailbox. Set `SAMVA_MAILBOX_ID` to its ID. The following read
+waits for one event. Use a test mailbox and keep the output private. If
+nothing arrives within a minute, stop with Ctrl+C and check the mailbox ID,
+the read grant and whether a new event occurred.
 
 ```sh
 samva mailboxes get "$SAMVA_MAILBOX_ID"
-samva mailboxes events "$SAMVA_MAILBOX_ID"
+samva mailboxes events "$SAMVA_MAILBOX_ID" --limit 1
 ```
 
 Answer an inbound message with `mailboxes.reply` and its `messageId`. Samva sets the recipients,
 subject, and threading headers. The [`mailbox-agent`](./examples/mailbox-agent) example is a
 complete agent that follows the event stream and replies in approval mode, and
 [Give an agent an inbox](https://samva.dev/docs/mailboxes) is the full tutorial. The free plan needs
-no card and includes one mailbox; WhatsApp is on paid plans.
+no card and includes one mailbox. To use WhatsApp, connect a number you control to a shared
+mailbox on a [paid plan](https://samva.dev/pricing).
 
 ## Structure
 

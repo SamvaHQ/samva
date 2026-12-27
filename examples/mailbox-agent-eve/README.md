@@ -78,9 +78,21 @@ Start with every reply held. When you trust the drafts, replace the key's rule w
 model checks each reply against your instructions. Sign in as a person who administers the key, or
 use a separate full-access, organization-wide key owned by an owner or admin. The agent cannot change its own rule.
 
+Use a separate administrator shell with `SAMVA_API_KEY` unset. Set `AGENT_KEY_ID`
+to the key’s ID, never its secret. Confirm the organization and review the full
+current policy alongside `policy.auto.json`.
+
 ```sh
 samva login
-samva policies set apiKey <agent key id> --data "$(cat policy.auto.json)"
+samva org current
+samva policies get apiKey "$AGENT_KEY_ID" --json
+```
+
+To replace it, set `REVIEWED_VERSION` to the `data.version` you just checked.
+A `409` means the policy changed. Read it again before deciding.
+
+```sh
+samva policies set apiKey "$AGENT_KEY_ID" --if-version "$REVIEWED_VERSION" --data "$(cat policy.auto.json)"
 ```
 
 This replaces the key's whole policy. With `policy.auto.json`, an answer about shipping times can go

@@ -15,7 +15,8 @@ For the adapter's behavior in depth, read the
 
 ## Test a reply without an account
 
-Run these commands from the repository root. Bun links the local adapter, so build it first.
+In a standalone copy, run `bun install` and `bun run test` in this directory.
+From a workspace checkout, build the adapter first at the repository root.
 
 ```sh
 bun install
@@ -31,12 +32,14 @@ They also check that a bad signature produces no reply. All Samva requests are m
 
 1. Create a mailbox-scoped API key with the approval rule
    `{ match: { effect: "write" }, atLeast: "person" }`. A reply then returns
-   `state: "approvalRequired"`, and nothing is sent until a person approves it in the dashboard or
-   with `samva login` in the CLI. A person, or an organization-wide API key, sets the rule; the
-   agent's own key cannot set or lift it, and no API key can approve a send. See the
-   [mailboxes cookbook](../../cookbooks/mailboxes.md).
-2. Create a webhook on the mailbox for `mailbox.message.received` that points at
-   `<your URL>/api/samva`, and copy its signing secret.
+   `state: "approvalRequired"`. A [separate administrator](../../cookbooks/mailboxes.md#create-a-mailbox-and-a-scoped-key)
+   sets the rule. The agent’s key cannot change it or decide. A different person
+   with mailbox `admin` access must [review the original action and round](../../cookbooks/mailboxes.md#review-one-held-reply)
+   before approving a send. Signing in alone makes no decision.
+2. Reserve a public HTTPS URL for your deployment or tunnel. Create a
+   `mailbox.message.received` webhook restricted to this mailbox at
+   `<your URL>/api/samva`. Store its signing secret privately. If it already
+   exists, [check the route and recover the secret](../../packages/chat-adapter/README.md#platform-setup).
 3. In `examples/mailbox-agent-chat-sdk`, copy `.env.example` to `.env.local` and fill it in.
 
 ## Environment
@@ -51,14 +54,14 @@ The bot reads them when the route loads, and a missing one fails with its name.
 
 ## Run it locally
 
-After building the adapter above, start the server from the example directory.
+After configuring the environment above, start the server from the example directory.
 
 ```sh
 bun run dev
 ```
 
-Expose the server with a tunnel and point the mailbox webhook at `<tunnel URL>/api/samva`. Send
-the mailbox an email, then approve or deny the held reply in the dashboard. The server logs
+Forward the reserved tunnel to the local server. Send a test email from an inbox you control.
+Check the matching action in the dashboard. Leave it held or deny it to finish without a reply. The server logs
 `Reply held for approval` with the action id.
 
 ## Check the app
