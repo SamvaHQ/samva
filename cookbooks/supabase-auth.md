@@ -9,8 +9,9 @@ No Samva SDK is required.
 
 This replaces Supabase's built-in email and Custom SMTP path for the covered auth
 flows.
-There is no SMTP host, username, password, or `from` in the Samva send call.
-Samva sends from the verified sender on your account.
+You don't need an SMTP host, username, or password.
+This example omits the optional `from` field, so Samva uses the verified sender
+configured for your organization.
 
 The runnable example lives in
 [`examples/supabase-auth-hook`](../examples/supabase-auth-hook).
@@ -58,18 +59,21 @@ Supabase Function environment:
 
 ```sh
 SAMVA_API_KEY=samva_sk_live_...
-SEND_EMAIL_HOOK_SECRET=v1,whsec_<base64-secret>
+SEND_EMAIL_HOOK_SECRET='v1,whsec_<base64-secret>'
 SUPABASE_PROJECT_REF=your-project-ref
 ```
 
-Serve the function with JWT verification disabled:
+For local development, serve the function without JWT verification:
 
 ```sh
 supabase functions serve send-email --no-verify-jwt
 ```
 
-The Auth hook fires before a user JWT exists.
-The Edge Function cannot require Supabase JWT auth.
+Before deploying, set `verify_jwt = false` only under `[functions.send-email]`
+in `supabase/config.toml` to disable the platform JWT check for this function.
+The Auth hook fires before a user JWT exists, so the handler authenticates each
+request by verifying its hook signature.
+See [Hook config](https://samva.dev/docs/integrations/supabase-auth#hook-config).
 
 ## Verify the request
 
@@ -178,6 +182,8 @@ async function sendAuthEmail(target: DeliveryTarget, rendered: RenderedEmail) {
       channel: "email",
       email: rendered,
     }),
+    // Never follow a redirect with the API key attached.
+    redirect: "error",
   }).catch(() => null);
   if (!response) throw new SamvaSendError("Could not reach Samva");
   if (!response.ok) throw new SamvaSendError(`Samva returned HTTP ${response.status}`);

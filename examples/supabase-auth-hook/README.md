@@ -7,8 +7,8 @@ It uses Deno's built-in `fetch` to send a `POST` request to
 `https://api.samva.dev/v1/messages` with `x-api-key` and `Content-Type: application/json` headers.
 No Samva SDK is required.
 
-Samva does not take a `from` value in the send call. Configure your verified
-sender in Samva; the hook only supplies the recipient, subject, HTML, and text.
+This example omits the optional `from` field, so Samva uses the verified sender
+configured for your organization.
 
 ## Configure
 
@@ -22,7 +22,7 @@ Set:
 
 ```sh
 SAMVA_API_KEY=samva_sk_live_...
-SEND_EMAIL_HOOK_SECRET=v1,whsec_<base64-secret>
+SEND_EMAIL_HOOK_SECRET='v1,whsec_<base64-secret>'
 SUPABASE_PROJECT_REF=your-project-ref
 ```
 
@@ -44,10 +44,15 @@ secrets = "env(SEND_EMAIL_HOOK_SECRET)"
 Enabling the hook overrides Supabase's built-in email and Custom SMTP sending for
 the covered auth flows.
 
+Before deploying, set `verify_jwt = false` only under `[functions.send-email]`
+in `supabase/config.toml` to disable the platform JWT check for this function.
+The Auth hook fires before a user JWT exists, so the handler authenticates each
+request by verifying its hook signature.
+See [Hook config](https://samva.dev/docs/integrations/supabase-auth#hook-config).
+
 ## Run locally
 
-Serve the Edge Function without JWT verification. The Auth hook fires before a
-user JWT exists.
+Serve the Edge Function locally without JWT verification:
 
 ```sh
 supabase functions serve send-email --no-verify-jwt

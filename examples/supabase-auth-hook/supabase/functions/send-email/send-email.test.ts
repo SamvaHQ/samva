@@ -237,7 +237,9 @@ describe("Supabase Auth Send Email Hook example", () => {
   });
 
   it("posts the rendered email to Samva with the API key only in its header", async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ id: "msg_123" }));
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({ id: "msg_123" }, { status: 201 }),
+    );
     vi.stubGlobal("fetch", fetch);
     const handler = createSendEmailHookHandler({ client: createSamvaClient(apiKey), env });
 
@@ -248,6 +250,7 @@ describe("Supabase Auth Send Email Hook example", () => {
     expect(init).toMatchObject({
       method: "POST",
       headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
+      redirect: "error",
     });
     expect(init?.body).not.toContain(apiKey);
     expect(JSON.parse(init?.body as string)).toEqual({
@@ -286,7 +289,7 @@ describe("Supabase Auth Send Email Hook example", () => {
   it("fails the hook when the second secure email-change send fails", async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(Response.json({ id: "msg_123" }))
+      .mockResolvedValueOnce(Response.json({ id: "msg_123" }, { status: 201 }))
       .mockResolvedValueOnce(new Response(null, { status: 500 }));
     vi.stubGlobal("fetch", fetch);
     const handler = createSendEmailHookHandler({ client: createSamvaClient(apiKey), env });

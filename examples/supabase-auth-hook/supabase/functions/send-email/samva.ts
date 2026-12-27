@@ -16,6 +16,8 @@ export function createSamvaClient(apiKey: string): SamvaClient {
           method: "POST",
           headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
           body: JSON.stringify(input),
+          // Never follow a redirect with the API key attached.
+          redirect: "error",
         }).catch(() => null);
         if (!response) throw new SamvaSendError("Could not reach Samva");
         if (!response.ok) throw new SamvaSendError(`Samva returned HTTP ${response.status}`);
