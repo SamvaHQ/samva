@@ -1,8 +1,8 @@
 # Prisma with Samva
 
 Send transactional email from your Prisma app with Samva.
-The usual seam is plain control flow.
-Write the database row with Prisma. Then send the email with the persisted data.
+Save the order and a pending notification in the same transaction. Once it commits,
+send the confirmation using the saved details.
 
 This guide uses order events because the database write is the trigger.
 For signup, password reset, magic link, or OTP mail, put the send in your auth
@@ -11,9 +11,10 @@ library's callback instead. See the [Better Auth cookbook](./better-auth.md).
 ## Setup
 
 ```sh
-bun add samva @prisma/client
+bun add samva server-only
 ```
 
+Start with a Next.js project that already has a generated Prisma client and an order model.
 Keep `SAMVA_API_KEY` server-side only. In a Next.js app, `server-only` makes the
 boundary explicit.
 
@@ -47,207 +48,94 @@ if (process.env.NODE_ENV !== "production") {
 }
 ```
 
-Samva sends from the verified sender on your account.
-The `from` field is optional and defaults to that sender.
+Set `SAMVA_FROM` to a [ready address](https://samva.dev/docs/channels/email/send-an-email)
+that this key can use. Keep the sender, recipient and content fixed for a retry.
+For a multi-tenant installation load the correct organization’s credentials and
+sender in the job instead of sharing environment variables across tenants.
 
 ## Query, then send
 
-Create or update the row first. Then send from the committed data.
+Start with a trusted order confirmation. During checkout, verify the session and
+its organization, calculate the total on the server and take the buyer's verified
+address from their account. Write one notification per confirmed order. Save
+an opaque event ID, the immutable confirmation details and the first attempt time.
+
+This worker fragment assumes a Prisma model with `organizationId`, `buyerId`,
+`email` and `status`. Pass the authorized job from your own queue after commit.
+Check its stored receipt and retry window before calling the function.
 
 ```ts
 import { prisma } from "./lib/prisma";
 import { samva } from "./lib/samva";
 
-const order = await prisma.order.create({
-  data: {
-    email: "ada@example.com",
-    total: 4900,
-    status: "confirmed",
-  },
-});
+type Confirmation = {
+  organizationId: string;
+  buyerId: string;
+  orderId: string;
+  eventId: string;
+  email: string;
+  sender: string;
+};
 
-await samva.messages.send({
-  to: [{ email: order.email }],
-  channel: "email",
-  email: {
-    subject: `Order #${order.id} confirmed`,
-    html: `<p>Thanks. Your order total is ${order.total}.</p>`,
-  },
-});
+async function confirmOrder(job: Confirmation) {
+  const order = await prisma.order.findFirstOrThrow({
+    where: {
+      id: job.orderId,
+      organizationId: job.organizationId,
+      buyerId: job.buyerId,
+      status: "confirmed",
+    },
+  });
+  if (!job.sender || job.sender !== process.env.SAMVA_FROM || order.email !== job.email) {
+    throw new Error("Review the confirmation address before sending");
+  }
+
+  return samva.messages.send(
+    {
+      from: { email: job.sender },
+      to: [{ email: job.email }],
+      channel: "email",
+      email: { subject: "Order confirmed", text: `Thanks. We confirmed order #${order.id}.` },
+    },
+    { idempotencyKey: `confirmation:${job.eventId}` },
+  );
+}
 ```
 
-That is the integration. Prisma owns persistence. Samva owns delivery.
-If the send throws, let the request fail.
-Or catch the error at your application boundary and record it for retry.
+Save the returned message ID with the event. Acceptance starts delivery.
+If you lose the response, reconcile that event before creating a new one.
+Keep private order details and message bodies out of logs.
 
 ## Next.js Server Action
 
-Server Actions are a natural place to keep the mutation and send together.
+A Server Action is reachable by clients. Authenticate the buyer, authorize
+checkout in that organization and rate limit it. Ignore any supplied recipient,
+price or confirmation status. Enqueue the notification as part of the transaction
+that confirms the order. An email failure must never cause a second purchase.
 
-```ts
-"use server";
-
-import { prisma } from "@/lib/prisma";
-import { samva } from "@/lib/samva";
-
-export async function createOrder(input: { email: string; total: number }) {
-  if (!input.email || input.total <= 0) {
-    throw new Error("A valid email and positive total are required");
-  }
-
-  const order = await prisma.order.create({
-    data: {
-      email: input.email,
-      total: input.total,
-      status: "confirmed",
-    },
-  });
-
-  await samva.messages.send({
-    to: [{ email: order.email }],
-    channel: "email",
-    email: {
-      subject: `Order #${order.id} confirmed`,
-      html: `<p>Thanks. Your order total is ${order.total}.</p>`,
-    },
-  });
-
-  return order;
-}
-```
-
-For framework-specific routing details, keep this Prisma seam.
-Follow the route and action structure in the [Next.js cookbook](./nextjs.md).
+See the [Next.js cookbook](./nextjs.md) for server-side request handling.
 
 ## Route Handler
 
-The same shape works in an HTTP endpoint or webhook receiver.
-
-```ts
-import { NextResponse } from "next/server";
-
-import { prisma } from "@/lib/prisma";
-import { samva } from "@/lib/samva";
-
-export async function POST(request: Request) {
-  const body = (await request.json()) as { email?: string; total?: number };
-
-  if (!body.email || typeof body.total !== "number" || body.total <= 0) {
-    return NextResponse.json({ error: "Invalid order payload" }, { status: 400 });
-  }
-
-  const order = await prisma.order.create({
-    data: {
-      email: body.email,
-      total: body.total,
-      status: "confirmed",
-    },
-  });
-
-  await samva.messages.send({
-    to: [{ email: order.email }],
-    channel: "email",
-    email: {
-      subject: `Order #${order.id} confirmed`,
-      html: `<p>Thanks. Your order total is ${order.total}.</p>`,
-    },
-  });
-
-  return NextResponse.json({ orderId: order.id });
-}
-```
-
-For provider webhooks, verify the upstream webhook signature before this handler
-writes the order. Samva delivery-event verification belongs to the
-`samva/webhooks` SDK subpath.
+For a provider webhook, verify the signature on the raw request before reading
+the order ID. Match the provider account and event to the correct organization,
+check the order and confirmed amount, and store the event ID once. A duplicate
+delivery must find the existing notification. Only acknowledge the event after
+the transaction commits. Use `samva/webhooks` to verify subsequent Samva events.
 
 ## React Email template
 
-Render a React Email component to `html`. Derive a text fallback.
-Pass both strings to Samva.
-
-```tsx
-import { render, toPlainText } from "react-email";
-
-import OrderConfirmation from "@/emails/order-confirmation";
-import { samva } from "@/lib/samva";
-
-const html = await render(<OrderConfirmation order={order} />);
-const text = toPlainText(html);
-
-await samva.messages.send({
-  to: [{ email: order.email }],
-  channel: "email",
-  email: {
-    subject: `Order #${order.id} confirmed`,
-    html,
-    text,
-  },
-});
-```
-
-See the [React Email cookbook](./react-email.md) for template structure,
-previewing, Tailwind, and edge rendering.
+For a custom receipt, render your own component with the saved data before the
+first attempt. Keep the resulting `html` and `text` with the notification and
+use that same content on retries. See the [React Email cookbook](./react-email.md)
+for template structure and previewing.
 
 ## Prisma Client Extension
 
-Prefer explicit query-then-send in application code.
-If you want the data layer to centralize the side effect for a specific write,
-use a Prisma Client Extension query component.
-
-```ts
-// lib/prisma.ts
-import { PrismaClient } from "@prisma/client";
-
-import { samva } from "./samva";
-
-const base = new PrismaClient();
-
-export const prisma = base.$extends({
-  name: "samva-order-emails",
-  query: {
-    order: {
-      async create({ args, query }) {
-        const order = await query(args);
-
-        try {
-          await samva.messages.send({
-            to: [{ email: order.email }],
-            channel: "email",
-            email: {
-              subject: `Order #${order.id} confirmed`,
-              html: `<p>Thanks. Your order total is ${order.total}.</p>`,
-            },
-          });
-        } catch (error) {
-          console.error("order email failed", error);
-        }
-
-        return order;
-      },
-    },
-  },
-});
-```
-
-Use the extended `prisma` instance everywhere. `$extends` returns a new client.
-Extensions are not global.
-
-Caveats:
-
-- The example catches send failures so `prisma.order.create()` can still return
-  the committed row. Remove that catch if delivery failure should fail the write
-  path.
-- Query extensions wrap the individual operation. They are not commit-aware for
-  an interactive `$transaction`. When correctness matters, send after the
-  transaction resolves in app code.
-- The `result` extension component is for computed fields on query results.
-  It is not for delivery side effects.
-- Scope broad extensions with `$allModels` or `$allOperations` only when every
-  matching operation can safely trigger that behavior.
-
-Do not use Prisma Client middleware `prisma.$use` for this.
-The middleware API was removed in Prisma 7. Use Client Extensions instead.
+A query extension sees the result of an operation before the surrounding
+interactive transaction commits. Sending inside it can deliver a confirmation
+for a rolled-back order. If you use an extension to standardize reads or check
+inputs, keep delivery in the worker after commit.
 
 ## Edge and Workers
 
@@ -287,17 +175,20 @@ edge-ready. Samva is not the runtime constraint. The database connection is.
 
 ## FAQ
 
-**Where do I set the sender?** Configure the verified sender or domain in Samva, or pass an
-explicit `from` per send. When omitted, Samva uses the verified sender.
+**Where do I set the sender?** This example uses `SAMVA_FROM`. If you omit `from`,
+check that an eligible default applies to the key and its scope first.
 
 **Should I send inside `$transaction`?** No. Email cannot be rolled back.
 Write the rows in a transaction. Let the transaction resolve. Then send.
 If you need durable retries, write an outbox row in the same transaction.
 Have a worker send from that outbox.
 
-**How do I make retries idempotent?** Store your own event key, such as
-`order.id` plus `emailType`, before sending.
-Retry the same logical event rather than creating a second order event.
+**How do I make retries idempotent?** Samva retains a successful send for
+[24 hours](https://samva.dev/docs/developers/rest-api#idempotency). Reuse the
+same key only for the same payload in that window. If the original send is
+still in progress, honor `Retry-After` in seconds and limit retries. If the
+key expired, the payload changed or a conflict has no retry delay, stop and
+reconcile the original event before another attempt.
 
 **What about bulk sends?** Queue them.
 Prisma can batch database writes.

@@ -105,10 +105,19 @@ const samva = createSamvaAdapter({
 
 ## Platform setup
 
-1. Create a mailbox-scoped API key for the agent and give it the approval rule `{ match: { effect: "write" }, atLeast: "person" }`. A person sets the rule while signed in, or an organization-wide API key sets it on the agent's key (`policies.setPolicy`, `PUT /v1/policies/apiKey/{id}`). The agent's own key cannot set or lift its rule, and it can never approve or deny a send.
-2. Deploy the route. The signing secret does not exist yet, so pass `webhookSecret` as a function that reads it per delivery. Until it is set, the handler throws and Samva retries the delivery.
-3. Create a mailbox webhook for `mailbox.message.received` pointing at your route. The create response holds the signing `secret`; `GET /v1/webhooks/{id}/secret` and the MCP tool `webhooks_get_secret` return it later. Store it where the function reads it.
-4. In a test conversation, verify the reply returns `approvalRequired` and review it in the dashboard.
+1. Create a mailbox-scoped API key for the agent and give it the approval rule `{ match: { effect: "write" }, atLeast: "person" }`. An organization owner or admin sets the rule while signed in or uses a separate, full-access organization-wide key with owner or admin authority (`policies.setPolicy`, `PUT /v1/policies/apiKey/{id}`). The agent's own key cannot set or lift its rule, and it can never approve or deny a send.
+2. Choose a public HTTPS address for the handler. Create a `mailbox.message.received` webhook for that mailbox at the route URL. Store the returned `secret` as `SAMVA_WEBHOOK_SECRET`.
+3. Deploy the handler with its mailbox ID, scoped key and secret. If you load secrets per delivery, have the function read from protected storage.
+4. In a test conversation, verify the reply returns `approvalRequired` and review it in the dashboard. A `204` alone does not confirm that a turn ran.
+
+To recover the signing secret, use a protected server with `webhooks:update`
+and call `GET /v1/webhooks/{id}/secret` or `client.webhooks.getSecret({ id })`.
+MCP’s `webhooks_get_secret` needs an authorized API-key connection. OAuth
+connections cannot retrieve it. If you lack permission, have an administrator
+put the value directly into secret storage. Keep it out of chat and logs.
+Rotate only to replace a secret. The previous secret remains valid for
+[24 hours](https://samva.dev/docs/platform/webhook-events#delivery).
+API key secrets cannot be read back.
 
 See the [mailbox approval setup](https://github.com/SamvaHQ/samva/blob/main/cookbooks/mailboxes.md). A reply that stays `queued` has a `waitReason` or `problem.code` on its receipt, for example `onboarding-review` while a new organization's email onboarding review is pending. See [A send that stays queued](https://samva.dev/docs/mailboxes/approvals#a-send-that-stays-queued). Installing Samva from Vercel writes `SAMVA_API_KEY` and `SAMVA_MAILBOX_ID` to your projects. It writes `SAMVA_WEBHOOK_SECRET` only when you set **Receive messages at** to your route's URL; otherwise create the webhook yourself and set its secret ([docs](https://samva.dev/docs/integrations/vercel)).
 

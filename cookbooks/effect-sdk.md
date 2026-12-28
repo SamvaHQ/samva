@@ -22,6 +22,10 @@ Pin Effect 4 to `4.1.2`, which satisfies the SDK's `^4.0.4` peer range.
 
 ## First send
 
+Choose a [ready email sender](https://samva.dev/docs/channels/email/send-an-email)
+that your key may use. Set `SAMVA_FROM` on the server and replace the example
+recipient with an inbox you control before running a real send.
+
 Call `Email.send`. Provide `Client.layerFetch` with your API key.
 `Client.layerFetch` uses `globalThis.fetch`. You do not import `FetchHttpClient`.
 
@@ -30,6 +34,7 @@ import { Effect } from "effect";
 import { Client, Email } from "samva/effect";
 
 const program = Email.send({
+  from: { email: process.env.SAMVA_FROM! },
   to: "ada@example.com",
   subject: "Hello",
   text: "Hi",
@@ -172,9 +177,13 @@ sendWelcome("ada@example.com").pipe(Effect.provide(Retry.layer({ times: 6, while
 
 Every `Email.send` and `Messages.send` generates an `Idempotency-Key` per call.
 That key is stable across the built-in retries.
-A retried send never delivers twice.
+A successful send can be replayed for [24 hours](https://samva.dev/docs/developers/rest-api#idempotency).
+Store the key, first attempt time, input fingerprint and accepted ID. The SDK
+does not automatically retry `409`. If the typed error does not expose
+`Retry-After`, reconcile the original outcome. Never infer a delay from the
+message or replay an expired key without checking for an existing send.
 Pass your own key to deduplicate a send you might replay from another process.
-Reusing a key with identical content replays the original response.
+Within the window, reusing the key with identical content replays the response.
 Reusing it with different content fails with `ConflictError`.
 
 ```ts
@@ -217,27 +226,29 @@ Build the layer at the request or module boundary.
 import { Effect } from "effect";
 import { Client, Email } from "samva/effect";
 
-export default {
-  async fetch(_request: Request, env: { SAMVA_API_KEY: string }) {
-    const program = Email.send({
-      to: "ada@example.com",
-      subject: "Hello from the edge",
-      html: "<p>Hello from the edge.</p>",
-      text: "Hello from the edge.",
-    }).pipe(Effect.provide(Client.layerFetch({ apiKey: env.SAMVA_API_KEY })));
+// Call this from a trusted job after authorizing the event.
+async function sendNotice(env: { SAMVA_API_KEY: string; SAMVA_FROM: string; CONTACT_TO: string }) {
+  const program = Email.send({
+    from: { email: env.SAMVA_FROM },
+    to: env.CONTACT_TO,
+    subject: "Hello from the edge",
+    text: "Hello from the edge.",
+  }).pipe(Effect.provide(Client.layerFetch({ apiKey: env.SAMVA_API_KEY })));
 
-    const message = await Effect.runPromise(program);
-    return Response.json({ id: message.id, status: message.status });
-  },
-};
+  const message = await Effect.runPromise(program);
+  return { id: message.id, status: message.status };
+}
 ```
+
+For a public endpoint, verify the caller and enforce a destination on the server
+before starting the job. Keep the sender and team inbox in server bindings.
 
 ## Runnable example
 
 The [`examples/effect-sdk`](../examples/effect-sdk) app includes:
 
 - `src/send.ts` is a first-send script with `Email.send` and `Client.layerFetch`.
-- `src/server.ts` is a fetch handler with `Client.layerFetch`.
+- `src/server.ts` is a local fetch handler that requires `SAMVA_SEND_TOKEN` and restricts delivery to `CONTACT_TO`.
   It maps semantic tagged errors and `catchAuthError` to HTTP responses.
   It uses `isRetryable` to split exhausted-retry failures from unexpected ones.
 - Loud `SAMVA_API_KEY` validation.
@@ -245,7 +256,7 @@ The [`examples/effect-sdk`](../examples/effect-sdk) app includes:
 
 ## FAQ
 
-**Why is there no `from`?** The `from` field is optional when a default sender
+**When can I leave out `from`?** The `from` field is optional when a default sender
 applies. Otherwise the send fails with `FromAddressRequiredError`; pass an address
 on one of its `verifiedDomains`, or configure a default sender at
 [samva.dev](https://samva.dev).

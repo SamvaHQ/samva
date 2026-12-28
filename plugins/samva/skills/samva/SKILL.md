@@ -13,7 +13,7 @@ description: >-
   mcp.samva.dev, SAMVA_API_KEY, agent mailbox, Samva WhatsApp, SML, Samva
   Markup Language, and template editor agent.
 metadata:
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Samva
@@ -21,6 +21,10 @@ metadata:
 Use Samva's organization-scoped email and WhatsApp surfaces for transactional sends,
 templates, scheduled email, campaigns, inbound receiving, webhooks, mailboxes for agents, and
 operational checks.
+
+For service announcements use `samva` 0.73 or `@samva/cli` 0.63 or newer. Upgrade older
+clients before creating or reading these campaigns. This skill's version tracks the instructions
+independently of the client and MCP protocol versions.
 
 ## Choose the surface
 
@@ -94,6 +98,11 @@ To find an email, receipt or invoice, search the mailboxes you can read.
 Search ranks up to 100 threads and skips attachment contents. Spam requires an explicit folder
 filter. Check the organization and report any limits on coverage.
 
+To find who needs a reply on email or WhatsApp, list active threads with reply evidence and count
+those with `replyEvidence.waitingOn: "us"` and no `pendingReply`, which marks a reply already
+waiting. `mailboxes_threads_list` returns both by default. Pass `--include-reply-evidence` to
+`samva mailboxes all-threads` or `includeReplyEvidence=true` to the API.
+
 `samva messages list`, `messages_list_email` and `GET /v1/messages` read the organization message
 log. The organization message log excludes personal mailbox messages and most imported history. An
 empty result does not rule out a match in a mailbox.
@@ -134,19 +143,19 @@ Hosted MCP endpoint: `https://mcp.samva.dev`.
 Read the API `_tag` (CLI `reason`, MCP `error.tag`) and its message before choosing the next call.
 Do not retry a rejected request unchanged. CLI `next` and MCP `hint` carry recovery guidance.
 
-| Tag                                                            | Next action                                                                                                                                   |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ValidationError`                                              | Fix each dotted path in `fields`, then retry.                                                                                                 |
-| `UnauthorizedError`                                            | Send an active key in `X-API-Key` (or as a bearer); in the CLI run `samva login` or set `SAMVA_API_KEY`.                                      |
-| `ForbiddenError`                                               | Follow the next step the message ends with; a person-only operation or policy refusal needs a person, not a broader key.                      |
-| `ResourceNotFoundError`                                        | Call the matching list operation to find a valid id. A mailbox message needs its mailbox and message IDs.                                     |
-| `RateLimitedError`                                             | Wait `retryAfterSeconds` before retrying.                                                                                                     |
-| `PaymentRequiredError`                                         | Check usage, the reset time, and the plan's limits in billing.                                                                                |
-| `FlagDisabledError`                                            | Use an enabled feature for the organization.                                                                                                  |
-| `OnboardingReviewRequiredError`                                | Follow `nextAction`; do not send again until review permits it.                                                                               |
-| `FromAddressRequiredError`                                     | Pass `from: { email }` with one of `addresses`, or set a default sender; the send was not accepted.                                           |
-| `ConflictError`                                                | Read the resource and resolve the conflict before retrying.                                                                                   |
-| `InternalError`, `ExternalServiceError`, `GatewayTimeoutError` | Retry once, preserving a send's idempotency key; report a repeat failure with `feedback_send` or `samva feedback send`, naming the operation. |
+| Tag                                                            | Next action                                                                                                                  |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ValidationError`                                              | Fix each dotted path in `fields`, then retry.                                                                                |
+| `UnauthorizedError`                                            | Send an active key in `X-API-Key` (or as a bearer); in the CLI run `samva login` or set `SAMVA_API_KEY`.                     |
+| `ForbiddenError`                                               | Follow the next step the message ends with; a person-only operation or policy refusal needs a person, not a broader key.     |
+| `ResourceNotFoundError`                                        | Call the matching list operation to find a valid id. A mailbox message needs its mailbox and message IDs.                    |
+| `RateLimitedError`                                             | Wait `retryAfterSeconds` before retrying.                                                                                    |
+| `PaymentRequiredError`                                         | Check usage, the reset time, and the plan's limits in billing.                                                               |
+| `FlagDisabledError`                                            | Use an enabled feature for the organization.                                                                                 |
+| `OnboardingReviewRequiredError`                                | Follow `nextAction`; do not send again until review permits it.                                                              |
+| `FromAddressRequiredError`                                     | Pass `from: { email }` with one of `addresses`, or set a default sender; the send was not accepted.                          |
+| `ConflictError`                                                | Read the resource and resolve the conflict before retrying.                                                                  |
+| `InternalError`, `ExternalServiceError`, `GatewayTimeoutError` | Reconcile writes first. Retry only safe reads or identical keyed operations within their replay window. Stop on uncertainty. |
 
 Check `skippedRecipients` on send receipts before treating every requested address as accepted.
 Each entry names the address and suppression reason; `topic-unsubscribe` also names its

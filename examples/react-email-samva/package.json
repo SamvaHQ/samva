@@ -8,7 +8,7 @@
     "dev": "email dev",
     "export": "email export",
     "send": "bun run src/send.tsx",
-    "typecheck": "tsgo --noEmit"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -19,6 +19,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0"
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
   }
 }

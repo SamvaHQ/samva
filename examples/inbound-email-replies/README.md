@@ -65,9 +65,17 @@ still throws, so a transient error can be retried, and an invalid signature stil
 fails the request.
 
 `configureInboundEmail` creates the endpoint on the first run and reconciles and
-reuses it on later runs, so a partial setup converges. A signing secret is shown
-only when the endpoint is created; if a previous run lost it, rotate it with
-`samva.webhooks.regenerateSecret`.
+reuses it on later runs, so a partial setup converges. On reuse the
+helper returns `secret: null` and leaves your existing signing secret intact.
+
+To recover the signing secret, use a protected server with `webhooks:update`
+and call `GET /v1/webhooks/{id}/secret` or `samva.webhooks.getSecret({ id })`.
+MCP’s `webhooks_get_secret` needs an authorized API-key connection. OAuth
+connections cannot retrieve it. If you lack permission, have an administrator
+put the value directly into secret storage. Keep it out of chat and logs.
+Rotate only to replace a secret. The previous secret remains valid for
+[24 hours](https://samva.dev/docs/platform/webhook-events#delivery).
+API key secrets cannot be read back.
 
 Use durable storage with a unique constraint for `processedWebhookIds` in
 production. Webhook delivery is at least once and unordered. Publish the root MX

@@ -76,6 +76,25 @@ it("claims the event before awaiting a reply and reports a hold", async () => {
   );
 });
 
+it("uses the same prefixed key on redelivery and a different key for the next event", async () => {
+  const client = createClient({ apiKey: "test" });
+  const reply = vi
+    .spyOn(client.mailboxes, "reply")
+    .mockResolvedValue({ ...receipt, skippedRecipients: [] });
+  const respond = (eventId: string) =>
+    samvaTools({ client, message, eventId }).reply_to_customer.execute({ text: "Hello" }, call);
+
+  await respond("first");
+  await respond("first");
+  await respond("second");
+
+  expect(reply.mock.calls.map(([, options]) => options?.idempotencyKey)).toEqual([
+    "reply:first",
+    "reply:first",
+    "reply:second",
+  ]);
+});
+
 it("returns the original receipt when redelivery drafts different text", async () => {
   const client = createClient({ apiKey: "test" });
   const held = { ...receipt, skippedRecipients: [] };

@@ -18,7 +18,11 @@ bun add react-email react react-dom samva
 `react-email` is the canonical v6 package.
 One install gives you the components such as `<Tailwind>` and `<Button>`,
 the `render` and `toPlainText` helpers, and the `email` CLI.
-Keep your `SAMVA_API_KEY` on the server only.
+Keep `SAMVA_API_KEY` on the server. Set `SAMVA_FROM` to a
+[ready sender](https://samva.dev/docs/channels/email/send-an-email) for that key.
+Use `TEST_RECIPIENT` for an inbox you control. Save the
+[styled template](#a-styled-template-with-tailwind) as `emails/verify-email.tsx` first.
+Each send creates a real message. Choose one version per verification attempt.
 
 If you do not want the CLI, import components from `@react-email/components`.
 Import `render` and `toPlainText` from `@react-email/render`.
@@ -34,34 +38,41 @@ import VerifyEmail from "./emails/verify-email";
 
 const samva = createClient({ apiKey: process.env.SAMVA_API_KEY! });
 
-const html = await render(<VerifyEmail url="https://app.example.com/verify?token=abc123" />);
+const html = await render(<VerifyEmail url="https://app.example.com/verify" />);
 
 await samva.messages.send({
-  to: [{ email: "ada@example.com" }],
+  to: [{ email: process.env.TEST_RECIPIENT! }],
+  from: { email: process.env.SAMVA_FROM! },
   channel: "email",
-  email: { subject: "Verify your email", html },
+  mailboxHistory: { visibility: "off" },
+  email: { subject: "Verify your email", html, tracking: { opens: false, clicks: false } },
 });
 ```
 
 `render` is async. Always `await` it.
-Samva sends from the verified sender on your account.
-The `from` field is optional and defaults to that sender.
+Keep verification links intact. The tracking settings belong in `email` and the mailbox history override belongs at the top level.
 
 ## Add a plain-text part
 
-Every email should carry a text alternative.
-`toPlainText` derives one from the rendered HTML.
+`toPlainText` derives a text alternative from the HTML. To send both parts,
+use this file in place of the previous example.
 
 ```tsx
 import { render, toPlainText } from "react-email";
+import { createClient } from "samva";
 
-const html = await render(<VerifyEmail url={url} />);
+import VerifyEmail from "./emails/verify-email";
+
+const samva = createClient({ apiKey: process.env.SAMVA_API_KEY! });
+const html = await render(<VerifyEmail url="https://app.example.com/verify" />);
 const text = toPlainText(html);
 
 await samva.messages.send({
-  to: [{ email }],
+  to: [{ email: process.env.TEST_RECIPIENT! }],
+  from: { email: process.env.SAMVA_FROM! },
   channel: "email",
-  email: { subject: "Verify your email", html, text },
+  mailboxHistory: { visibility: "off" },
+  email: { subject: "Verify your email", html, text, tracking: { opens: false, clicks: false } },
 });
 ```
 
@@ -125,8 +136,8 @@ The full template, including link fallback, divider, and footer, lives in the
 With `react-email` installed, the `email` CLI is available locally.
 
 ```sh
-bunx email dev
-bunx email export
+bun run email dev
+bun run email export
 ```
 
 `email dev` opens a live preview at `http://localhost:3000`.
@@ -136,7 +147,7 @@ Attach sample data so a template renders on its own.
 
 ```tsx
 VerifyEmail.PreviewProps = {
-  url: "https://app.example.com/verify?token=abc123",
+  url: "https://app.example.com/verify",
   name: "Ada",
 } satisfies VerifyEmailProps;
 ```
@@ -145,28 +156,38 @@ See the [React Email docs](https://react.email/docs) for the full component set.
 
 ## Render on the edge
 
-`render` needs no Node built-ins.
-The Samva SDK is `fetch`-based.
-You can render and send end-to-end from a Cloudflare Worker, a Vercel Edge
-function, or any edge runtime.
+The Samva SDK uses `fetch`. Check that your edge runtime can bundle the
+React Email renderer and the styled template before enabling delivery.
 
-```ts
+Save this helper in a `.tsx` file. Call it only from a verified auth callback.
+Use the address and fresh link issued for that account. Never accept them directly from a
+public HTTP request.
+
+```tsx
 import { render, toPlainText } from "react-email";
 import { createClient } from "samva";
+
 import VerifyEmail from "./emails/verify-email";
 
-export default {
-  async fetch(_request: Request, env: { SAMVA_API_KEY: string }) {
-    const html = await render(<VerifyEmail url="https://app.example.com/verify" />);
-    const samva = createClient({ apiKey: env.SAMVA_API_KEY });
-    await samva.messages.send({
-      to: [{ email: "ada@example.com" }],
-      channel: "email",
-      email: { subject: "Verify your email", html, text: toPlainText(html) },
-    });
-    return new Response("sent");
-  },
-};
+export async function deliverVerification(
+  env: { SAMVA_API_KEY: string; SAMVA_FROM: string },
+  account: { email: string; url: string },
+) {
+  const html = await render(<VerifyEmail url={account.url} />);
+  const samva = createClient({ apiKey: env.SAMVA_API_KEY });
+  return samva.messages.send({
+    from: { email: env.SAMVA_FROM },
+    to: [{ email: account.email }],
+    channel: "email",
+    mailboxHistory: { visibility: "off" },
+    email: {
+      subject: "Verify your email",
+      html,
+      text: toPlainText(html),
+      tracking: { opens: false, clicks: false },
+    },
+  });
+}
 ```
 
 To render React Email from a framework route such as a Next.js Route Handler or
@@ -174,9 +195,10 @@ Server Action, see the [Next.js cookbook](./nextjs.md).
 
 ## FAQ
 
-**Why is `from` optional?** Omit it and Samva sends from the verified domain or sender on your
-account. Configure senders at
-[samva.dev](https://samva.dev).
+**Can I omit `from`?** Only rely on it when the
+[default or sole eligible sender](https://samva.dev/docs/channels/email/send-an-email#omit-from)
+is the right one for this key. An address on an organization's hosted domain can be
+used explicitly even when the organization has no default.
 
 **`render` returns a Promise.** It is async in v6. `await` it.
 Calling it without `await` yields a `Promise`, not a string.

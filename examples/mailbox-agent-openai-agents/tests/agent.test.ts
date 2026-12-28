@@ -203,16 +203,15 @@ test("fails loudly when the Samva request fails", async () => {
   await assert.rejects(handleEvent(samva, received(), config, () => {}));
 });
 
-test("never runs the agent for an automated sender", async () => {
+test.each([
+  ["automated sender", { from: { address: "no-reply@example.com" } }],
+  ["SMS", { channel: "sms" }],
+  ["unknown channel", { channel: "other" }],
+] as const)("skips %s without replying", async (_, message) => {
   const { samva, replies } = samvaHarness();
   const { model, config } = scripted();
 
-  await handleEvent(
-    samva,
-    received({ from: { address: "no-reply@example.com" } }),
-    config,
-    () => {},
-  );
+  await handleEvent(samva, received(message), config, () => {});
 
   assert.equal(model.calls.length, 0);
   assert.equal(replies.length, 0);

@@ -4,43 +4,57 @@ Send email with the `samva/effect` SDK entrypoint.
 
 ## Setup
 
+Run these commands in `examples/effect-sdk` with Bun installed.
+
 ```sh
 bun install
-cd examples/effect-sdk
+bun run typecheck
 cp .env.example .env
 ```
 
-Set `SAMVA_API_KEY` in `.env`. The key must belong to a Samva account with a
-verified sender. The `from` field is optional; when omitted, Samva sends from
-the verified sender.
-
-This example pins `effect@4.1.2`, the current Effect 4 release, which
-satisfies the `samva/effect` peer range `^4.0.4`. `Client.layerFetch` uses the
-platform fetch client.
+Keep `.env` private. Set `SAMVA_API_KEY` to a server key with `email:send`
+and `SAMVA_FROM` to a ready email address that key can use. Set `CONTACT_TO`
+to a team inbox you control. Generate a separate random `SAMVA_SEND_TOKEN`
+for trusted callers and keep it out of client code. Never use the API key as
+the route token.
 
 ## Send from a script
 
+After checking the sender, replace `team@example.com` with an inbox you
+control. This script makes a real request. Only the HTTP handler restricts
+the recipient to `CONTACT_TO`.
+
 ```sh
-bun run send --to ada@example.com --subject "Welcome" --message "Your workspace is ready."
+bun run send --to team@example.com --subject "Welcome" --message "Your workspace is ready."
 ```
 
-`src/send.ts` calls `Email.send`, provides `Client.layerFetch`, and runs the
-program with `Effect.runPromise`. Missing `SAMVA_API_KEY` throws before any send
-is attempted.
+`src/send.ts` calls `Email.send` with an explicit sender and runs the program
+with `Client.layerFetch` and `Effect.runPromise`.
 
-## Run the fetch handler
+## Run locally
 
 ```sh
 bun run serve
 ```
 
-Then call it:
+## Check the protected endpoint
+
+A request without the bearer token should return `401` before any message
+is sent. For a real test, set `SAMVA_SEND_TOKEN` in the calling shell to the
+same private value as on the server.
+Replace `team@example.com` below with the exact `CONTACT_TO` address.
+Requests for a different inbox are rejected.
 
 ```sh
-curl -sS http://localhost:3000 \
-  -H 'content-type: application/json' \
-  -d '{"to":"ada@example.com","subject":"Welcome","message":"Your workspace is ready."}'
+curl -i http://127.0.0.1:3000/ \
+  -H "Authorization: Bearer $SAMVA_SEND_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"to":"team@example.com","subject":"Hello","message":"Your workspace is ready."}'
 ```
+
+Invalid input returns `400`. A successful response confirms acceptance.
+Check the message in Samva for its delivery outcome before trying again.
+If the sender is rejected, check its readiness and the key's scope.
 
 `src/server.ts` builds `Client.layerFetch(config)` once, parses the JSON
 body, escapes the plain-text `message` before placing it into HTML, and maps
@@ -67,6 +81,6 @@ bun run build
 bun run smoke
 ```
 
-`bun run smoke` checks local HTML escaping and the missing-key failure path. It
+`bun run smoke` checks HTML escaping, missing configuration and rejected requests. It
 does not stub a successful send; `bun run send` and `bun run serve` call the real
 Samva API when configured.

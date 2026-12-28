@@ -8,6 +8,7 @@ Both ship in the **`samva`** npm package and call `https://api.samva.dev`.
 - [Effect client](#effect-client)
 - [Send to a contact](#send-to-a-contact)
 - [Check delivery status](#check-delivery-status)
+- [Service announcements](#service-announcements)
 - [Other services](#other-services)
 - [REST equivalent](#rest-equivalent)
 
@@ -37,9 +38,13 @@ The root entrypoint and `samva/promises` expose the same Promise client.
 
 - `{ apiKey }`: an API key (starts with `samva_sk_live_` or `samva_sk_test_`). The organization is
   derived from the key; sent as the `X-API-Key` header.
-- `{ authToken }`: an OAuth bearer token, such as a `samva login` session. Sent as
+- `{ authToken }`: a separately authorized application bearer token. Sent as
   `Authorization: Bearer ...`; the org is resolved per request, so pass the active org with
   `orgSlug: "<slug>"`.
+
+`SAMVA_AUTH_TOKEN` below is your application's variable. Never extract a CLI session or
+reuse an MCP token. For interactive work, unset `SAMVA_API_KEY`, run `samva login`, check
+`samva org current` and use the signed-in CLI in the intended organization.
 
 `baseUrl` defaults to `https://api.samva.dev`; override it for testing.
 
@@ -109,8 +114,13 @@ error class and its fields: `https://samva.dev/docs/developers/error-reference`.
 The Promise client retries reads and idempotent mutations automatically. Set `maxRetries` in
 `createClient` or the per-call options; `0` disables retries. Each attempt fails with
 `SamvaTimeoutError` after 30 000 ms (`timeoutMs` on the client or call, `null` for no bound), and a
-timed-out keyed call retries with its key; after the retries, repeat it with the same
-`idempotencyKey`. Cursor lists expose `.items()` and
+timed-out keyed call retries with its key. Persist the key, input fingerprint and receipt.
+A send `409` does not retry automatically. Only for identical input within the replay window
+and a valid `Retry-After` delay, wait that many seconds and retry once with the same key.
+If headers are unavailable, the key expired or the conflict has no delay, reconcile with
+message reads before considering another send. Never parse error prose.
+
+Cursor lists expose `.items()` and
 `.pages()` async iterators, which preserve filters and fetch pages as you consume them:
 
 ```typescript
@@ -205,7 +215,7 @@ await samva.email.send({
 
 ```typescript sdk-typecheck-skip="Fragment uses application values or preceding examples: message"
 const status = await samva.messages.getStatus({ id: message.id });
-console.log(status.status); // pending → processing → sent → delivered
+console.log(status.status); // Check individual deliveries for mixed outcomes.
 ```
 
 ## Mailboxes
@@ -274,10 +284,8 @@ do {
 ```
 
 `sendMessage` takes plain address strings and sends from the mailbox's default email endpoint; it has
-no `from` or template fields. A thread's folder is set when it is created: inbound mail starts in
-`inbox` and a thread you start with a send starts in `sent`. It does not move when replies arrive,
-so `listThreads.page({ folder: "inbox" })` omits a thread you started. Omit `folder` and pass
-`unread: true` to find replies; `folder` takes `inbox`, `assigned`, `pending`, `sent`, `archived`,
+no `from` or template fields. Inbound mail starts a thread in `inbox`. A reply appears in `inbox` and the thread remains in `sent`, so
+`listThreads.page({ folder: "inbox", unread: true })` finds new replies. `folder` takes `inbox`, `assigned`, `pending`, `sent`, `archived`,
 `trash`, or `spam`.
 
 A send or reply receipt is `queued` with `messageId: null` until Samva accepts the send. To confirm
@@ -333,10 +341,25 @@ refresh the action and review its new decision before deciding again. Never defa
 silently replace it with the latest value.
 
 ```typescript sdk-typecheck-skip="Fragment uses the person client and mailbox from the preceding examples"
-const action = await person.mailboxes.getAction({ id: mailbox.id, actionId: "mbxact_..." });
-if (action.state !== "approvalRequired" || action.decision === null) {
+const action = await person.mailboxes.getAction({ id: mailbox.id, actionId: receipt.actionId });
+if (
+  (action.type !== "sendMessage" && action.type !== "reply") ||
+  action.state !== "approvalRequired" ||
+  !action.decision ||
+  !action.intent
+) {
   throw new Error("Review a held action before deciding.");
 }
+```
+
+Stop here. In a private review, show the proposer, mailbox, frozen sender, recipients, channel,
+text, attachments and reply context from this action, or the exact tool effect for a tool call.
+A different person with an admin grant must explicitly approve or deny this action ID and round.
+Never select by queue position. If the effect is unavailable or changes, stop for a new review.
+
+Only after approval, submit the reviewed snapshot unchanged and read the same action for its receipt.
+
+```typescript sdk-typecheck-skip="Uses the person, mailbox and approved snapshot from the review"
 await person.mailboxes.approveAction({
   id: mailbox.id,
   actionId: action.id,
@@ -414,17 +437,21 @@ const samva = createClient({ apiKey: process.env.SAMVA_API_KEY! });
 const domain = await samva.email.addDomain({ domain: "mail.example.com" }); // dnsRecords to publish
 await samva.email.getDomainVerification({ id: domain.id }); // last observed state
 const verification = await samva.email.advanceDomainVerification({ id: domain.id }); // checks DNS now
-console.log(verification.phase); // repeat until "ready"
+if (verification.phase !== "ready") throw new Error("Check DNS and verify this domain again.");
 
 await samva.email.enableReceiving({ id: domain.id, catchAll: true });
 const receiving = await samva.email.getReceivingStatus({ id: domain.id });
 console.log(receiving.ready, receiving.mx.expected); // the MX record to publish
-
-await samva.email.removeDomain({ id: domain.id });
 ```
 
 `enableReceiving` takes the domain's `id` and returns a `ValidationError` until the domain is
-verified. `removeDomain` is asynchronous: the domain stays listed with `deleting: true` until its
+verified. Keep the domain ID and repeat only the verification check while DNS propagates.
+
+### Optional cleanup for a test domain only
+
+Confirm the domain and check references before explicitly requesting deletion.
+`removeDomain` fails with a `ConflictError` while any mailbox, paused ones included, has an
+address on the domain. It is asynchronous: the domain stays listed with `deleting: true` until its
 teardown finishes, and a repeat call or read after that answers 404. Over REST: `POST /v1/email/domains`, `GET .../{id}/verification`,
 `POST .../{id}/verify`, `POST .../{id}/enable-receiving`, `GET .../{id}/receiving-status`, and
 `DELETE /v1/email/domains/{id}`.
@@ -483,6 +510,41 @@ A REST `DELETE` is `remove`: `mailboxes.remove`, `namespaces.remove`, `webhooks.
 `<group>_<operation>` and can use another verb for the same operation, such as `namespaces_delete`
 for `namespaces.remove`.
 
+## Service announcements
+
+Use a [service announcement](https://samva.dev/docs/channels/email/service-announcements)
+for a required, non-promotional account notice. Topic subscriptions don't affect it.
+Email opt-outs and delivery blocks still apply.
+
+Use an organization credential for management. A namespace-confined key can only perform
+supported reads such as an authorized estimate or report within that namespace.
+
+1. Iterate `campaigns.list.items({ revision, namespaceId })` across every page. Reuse only
+   an exact revision and namespace match, including null for organization scope. Preview unsaved content with
+   `campaigns.preview({ content, audience: { kind: "service", namespaceId } })`.
+2. For a new notice, call `campaigns.create` with an explicit sender, no topic and
+   `audience: { kind: "service", revision, recipients: [{ reference, email }] }`.
+   Keep personal information out of references. Set `policy.pilotSize` for a review pause.
+   Creation sends nothing. Restricted keys need `messages: "write"` and `announcements: "write"`.
+3. Use the saved `campaignId` for `campaigns.preview({ campaignId })` and
+   `campaigns.estimateAudience({ channel: "email", audience: { kind: "service", campaignId } })`.
+   Estimates need `contacts:read` and can rise or fall. Only call `campaigns.sendTest({ campaignId })`
+   on request. It sends a real email to the signed-in person's address.
+4. After confirmation, call `campaigns.scheduleRun({ id: campaignId })` once. Read the original campaign and runs after an uncertain result. If a retry is needed, keep creation or
+   scheduling unchanged, including whether you omitted `scheduledFor`. Inspect the original ID
+   on `ConflictError`. Never create a new revision automatically. It could send twice.
+5. Check `campaigns.getRun({ id, runId })` and `campaigns.listRecipients.items({ id, runId })`.
+   Match each `reference` to its `status`, `duplicateOf` and `delivery`. At `pilot_review`, recheck
+   for late bounces and complaints. Only after approval, call
+   `campaigns.resumeRun({ id, runId, continuePilot: true })` to send the rest in the same run.
+   Cancellation is final. `campaigns.excludeRecipients({ id, references })` permanently excludes
+   addresses before acceptance.
+
+Accepted emails link to contacts without changing marketing eligibility. Recipient `name` only
+applies to new contacts. Optional `externalId`, `profile` and `metadata` need `contacts: "write"`
+and fill blanks only. Check `contactDetails` for conflicts or lost permission. Neither stops
+the notice.
+
 ## Other services
 
 The client's namespaces are `agents`, `analytics`, `apiKeys`, `attachments`, `brands`, `campaigns`,
@@ -522,20 +584,20 @@ See [auth](auth.md) for key types and error shapes.
 Read the API `_tag` (CLI `reason`, MCP `error.tag`) and its message before choosing the next call.
 Do not retry a rejected request unchanged. CLI `next` and MCP `hint` carry recovery guidance.
 
-| Tag                                                            | Next action                                                                                                                                   |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ValidationError`                                              | Fix each dotted path in `fields`, then retry.                                                                                                 |
-| `UnauthorizedError`                                            | Supply an active bearer key; in the CLI run `samva login` or set `SAMVA_API_KEY`.                                                             |
-| `ForbiddenError`                                               | Follow the next step the message ends with; a person-only operation or policy refusal needs a person, not a broader key.                      |
-| `ResourceNotFoundError`                                        | Call the matching list operation to find a valid id.                                                                                          |
-| `RateLimitedError`                                             | Wait `retryAfterSeconds` before retrying.                                                                                                     |
-| `PaymentRequiredError`                                         | Check usage, the reset time, and the plan's limits in billing.                                                                                |
-| `FlagDisabledError`                                            | Use an enabled feature for the organization.                                                                                                  |
-| `OnboardingReviewRequiredError`                                | Follow `nextAction`; do not send again until review permits it.                                                                               |
-| `FromAddressRequiredError`                                     | Pass `from: { email }` with one of `addresses`, or set a default sender; the send was not accepted.                                           |
-| `ConflictError`                                                | Read the resource and resolve the conflict before retrying.                                                                                   |
-| `TemplateSourceError`                                          | Fix the template source as `diagnostics` describe, then retry.                                                                                |
-| `InternalError`, `ExternalServiceError`, `GatewayTimeoutError` | Retry once, preserving a send's idempotency key; report a repeat failure with `feedback_send` or `samva feedback send`, naming the operation. |
+| Tag                                                            | Next action                                                                                                                  |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ValidationError`                                              | Fix each dotted path in `fields`, then retry.                                                                                |
+| `UnauthorizedError`                                            | Supply an active bearer key; in the CLI run `samva login` or set `SAMVA_API_KEY`.                                            |
+| `ForbiddenError`                                               | Follow the next step the message ends with; a person-only operation or policy refusal needs a person, not a broader key.     |
+| `ResourceNotFoundError`                                        | Call the matching list operation to find a valid id.                                                                         |
+| `RateLimitedError`                                             | Wait `retryAfterSeconds` before retrying.                                                                                    |
+| `PaymentRequiredError`                                         | Check usage, the reset time, and the plan's limits in billing.                                                               |
+| `FlagDisabledError`                                            | Use an enabled feature for the organization.                                                                                 |
+| `OnboardingReviewRequiredError`                                | Follow `nextAction`; do not send again until review permits it.                                                              |
+| `FromAddressRequiredError`                                     | Pass `from: { email }` with one of `addresses`, or set a default sender; the send was not accepted.                          |
+| `ConflictError`                                                | Read the resource and resolve the conflict before retrying.                                                                  |
+| `TemplateSourceError`                                          | Fix the template source as `diagnostics` describe, then retry.                                                               |
+| `InternalError`, `ExternalServiceError`, `GatewayTimeoutError` | Reconcile writes first. Retry only safe reads or identical keyed operations within their replay window. Stop on uncertainty. |
 
 Check `skippedRecipients` on send receipts before treating every requested address as accepted.
 Each entry names the address and suppression reason; `topic-unsubscribe` also names its

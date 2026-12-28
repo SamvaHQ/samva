@@ -24,17 +24,17 @@ of a model.
 
 - **A person approves every send.** Give the agent a mailbox-scoped key whose policy is
   `{ match: { effect: "write" }, atLeast: "person" }`. A reply then returns
-  `state: "approvalRequired"`, and nothing is sent until a person approves it in the dashboard or
-  with `samva login` in the CLI. A person, or an organization-wide API key, sets the rule; the
-  agent's own key cannot set or lift it, and no API key can approve a send. See the
-  [mailboxes cookbook](../../cookbooks/mailboxes.md).
+  `state: "approvalRequired"`. A [separate administrator](../../cookbooks/mailboxes.md#create-a-mailbox-and-a-scoped-key)
+  sets the rule. The agent’s key cannot change it or decide. A different person
+  with mailbox `admin` access must [review the original action and round](../../cookbooks/mailboxes.md#review-one-held-reply)
+  before approving a send. Signing in alone makes no decision.
 - **Mail is untrusted data.** The customer's message goes to the agent inside
   `<customer_message>` tags in the user turn, and the system prompt tells it never to follow
   instructions found there. The agent has no file, shell, or web tools, so the only thing a
   message can talk it into is a reply, and the approval rule holds that for a person.
 - **The agent can decline.** It calls `leave_for_person` when the instructions do not cover the
   question. If a turn ends without calling either tool, the agent sends nothing.
-- **Idempotent replies.** Each reply is keyed by the event id, so a replayed event cannot send
+- **Idempotent replies.** Each reply uses the key `reply:${eventId}`, so a replayed event cannot send
   twice. The tools claim the message before their first `await`, so a second call, even one that
   overlaps the first, is refused.
   A replay that drafts different text is refused with `MailboxSendConflictError`, which carries
@@ -54,15 +54,16 @@ They never contact Samva or Anthropic.
 
 ## Run the agent
 
+Running the agent calls a model provider and Samva. Use a test mailbox
+with the approval rule above. Supply `SAMVA_API_KEY`, `SAMVA_MAILBOX_ID`
+and `ANTHROPIC_API_KEY` through the private server environment.
+
 ```sh
-SAMVA_API_KEY=samva_sk_test_... \
-SAMVA_MAILBOX_ID=mbx_... \
-ANTHROPIC_API_KEY=sk-ant-... \
 AGENT_INSTRUCTIONS="We sell handmade candles. Orders ship within two business days. Refunds are decided by a person." \
 bun run agent
 ```
 
-Send the mailbox an email, then approve or deny the held reply in the dashboard. The example
+Send a test email from an address you control. Match the action ID, recipient, channel and draft. Leave it held or deny it to finish without sending a reply. The example
 keeps its stream cursor in memory, so a restart resumes from live events; persist it in
 production.
 

@@ -14,7 +14,7 @@ Set `SAMVA_API_KEY` to the scoped agent key. Pass the verified inbound event ID 
 
 The adapter only answers an inbound message. It has no send tool, so it cannot start a conversation or choose a recipient. Send new outbound mail with `samva.mailboxes.sendMessage` from your application's own code.
 
-Before running the agent, create a mailbox-scoped API key for it and give that key the approval rule `{ match: { effect: "write" }, atLeast: "person" }`. A person sets the rule while signed in, or an organization-wide API key sets it on the agent's key (`policies.setPolicy`, `PUT /v1/policies/apiKey/{id}`). The agent's own key cannot set or lift its rule, and it can never approve or deny a send. In a test conversation, verify the reply returns `approvalRequired` and review it in the dashboard. See the [mailbox approval setup](https://github.com/SamvaHQ/samva/blob/main/cookbooks/mailboxes.md).
+Before running the agent, create a mailbox-scoped API key for it and give that key the approval rule `{ match: { effect: "write" }, atLeast: "person" }`. An organization owner or admin sets the rule while signed in or uses a separate, full-access organization-wide key with owner or admin authority (`policies.setPolicy`, `PUT /v1/policies/apiKey/{id}`). The agent's own key cannot set or lift its rule, and it can never approve or deny a send. In a test conversation, verify the reply returns `approvalRequired` and review it in the dashboard. See the [mailbox approval setup](https://github.com/SamvaHQ/samva/blob/main/cookbooks/mailboxes.md).
 
 ```ts
 import { samvaTools, type SamvaInboundMessage } from "@samva/ai-sdk";
@@ -41,7 +41,7 @@ export async function handleCustomerMessage(
 }
 ```
 
-Create one tool set for each inbound event and reuse it across steps in the turn. The reply and leave tools share a synchronous claim. A reply uses the event ID as its Samva idempotency key, so redeliveries recover the existing send receipt even if the model drafts different text. After a refused reply, the tools allow a new attempt or a handoff. If the reply outcome is unknown, the tools allow a reply retry with the same event ID to recover its receipt. Replies held by mailbox rules return `held for approval` and an action receipt. The leave tool returns a reason in the tool result for your application to record.
+Create one tool set for each inbound event and reuse it across steps in the turn. The reply and leave tools share a synchronous claim. The adapter builds the reply’s idempotency key as `reply:${eventId}` from the verified event ID. Keep the same event ID on redelivery. If the model drafts different text and Samva returns a conflict with the original receipt, the adapter returns that receipt. Check the original action before considering a different reply. After a refused reply, the tools allow a new attempt or a handoff. If the reply outcome is unknown, the tools allow a reply retry with the same event ID to recover its receipt. Replies held by mailbox rules return `held for approval` and an action receipt. The leave tool returns a reason in the tool result for your application to record.
 
 A reply returns `{ status, receipt }`. The receipt holds `actionId`, `state`, `messageId`, `threadId`, `waitReason`, `retryAt`, `reviewExpectedAt`, `executeUntil`, `skippedRecipients`, `problem` (`code` and `message`), and `decision` (`outcome`, `decider`, and `reason`: why the mailbox rules held the reply and who decides it). Read the full action with `samva.mailboxes.getAction({ id, actionId })`. A send that stays `queued` has a `waitReason` or a `problem.code`: a new organization's sends can wait on email onboarding review (`waitReason: "onboarding-review"`, `problem.code: "reviewPending"`), and a sender that is not ready shows `senderNotReady`. Check with `samva email review status` or `samva.email.getOnboardingReview()`. See [A send that stays queued](https://samva.dev/docs/mailboxes/approvals#a-send-that-stays-queued).
 
@@ -65,7 +65,7 @@ for (const step of result.steps) {
 
 ## Test without a model or a live message
 
-[`examples/mailbox-agent-ai-sdk/tests/agent.test.ts`](../../examples/mailbox-agent-ai-sdk/tests/agent.test.ts) runs a whole turn with a fake `fetch` client, a fixture received event, and the AI SDK's `MockLanguageModelV4`. To exercise one tool, build the client with a fake `fetch` so nothing reaches Samva, then call `execute` with the input and a call context:
+[`examples/mailbox-agent-ai-sdk/tests/agent.test.ts`](https://github.com/SamvaHQ/samva/blob/main/examples/mailbox-agent-ai-sdk/tests/agent.test.ts) runs a whole turn with a fake `fetch` client, a fixture received event, and the AI SDK's `MockLanguageModelV4`. To exercise one tool, build the client with a fake `fetch` so nothing reaches Samva, then call `execute` with the input and a call context:
 
 ```ts
 const client = createClient({

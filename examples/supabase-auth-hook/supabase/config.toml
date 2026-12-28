@@ -4,3 +4,6 @@ project_id = "samva-supabase-auth-hook"
 enabled = true
 uri = "http://host.docker.internal:54321/functions/v1/send-email"
 secrets = "env(SEND_EMAIL_HOOK_SECRET)"
+
+[functions.send-email]
+verify_jwt = false

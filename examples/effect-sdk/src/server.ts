@@ -45,8 +45,10 @@ function parseSendRequest(body: unknown): Effect.Effect<SendRequest, RequestErro
   const fields: Record<string, ReadonlyArray<string>> = {};
 
   if (!to) fields.to = ["Provide a recipient email address."];
-  if (!subject) fields.subject = ["Provide an email subject."];
-  if (!message) fields.message = ["Provide a plain-text message."];
+  if (!subject || subject.length > 160 || /[\r\n]/.test(subject))
+    fields.subject = ["Provide a single-line subject up to 160 characters."];
+  if (!message || message.length > 4000)
+    fields.message = ["Provide a message up to 4,000 characters."];
 
   if (Object.keys(fields).length > 0) {
     return Effect.fail(
@@ -72,7 +74,10 @@ function parseJson(request: Request): Effect.Effect<unknown, RequestError> {
   });
 }
 
-export function createFetchHandler(config: Client.Config): {
+export function createFetchHandler(
+  config: Client.Config,
+  env: Record<string, string | undefined> = Bun.env,
+): {
   readonly fetch: (request: Request) => Promise<Response>;
 } {
   const SamvaLayer = Client.layerFetch(config);
@@ -88,16 +93,28 @@ export function createFetchHandler(config: Client.Config): {
         );
       }
 
+      const token = env.SAMVA_SEND_TOKEN;
+      const inbox = env.CONTACT_TO;
+      const from = env.SAMVA_FROM;
+      if (!token || !inbox || !from)
+        return Promise.resolve(jsonResponse({ error: "send_not_configured" }, { status: 503 }));
+      if (request.headers.get("authorization") !== `Bearer ${token}`) {
+        return Promise.resolve(jsonResponse({ error: "unauthorized" }, { status: 401 }));
+      }
+
       const program = Effect.gen(function* () {
         const body = yield* parseJson(request);
         const input = yield* parseSendRequest(body);
+        if (input.to !== inbox)
+          return yield* new RequestError({ message: "Recipient not allowed", status: 403 });
 
         // Sends carry an Idempotency-Key and retry themselves on throttling and
         // transient failures, so a failure reaching the handlers below has
         // already outlived the built-in backoff. Provide `Retry.layer` to
         // tune the policy, or `Retry.layerDisabled` to opt out.
         return yield* Email.send({
-          to: input.to,
+          from: { email: from },
+          to: inbox,
           subject: input.subject,
           html: renderMessageHtml(input.message),
           text: input.message,
@@ -170,7 +187,7 @@ export function createFetchHandler(config: Client.Config): {
               : jsonResponse(
                   {
                     error: "samva_send_failed",
-                    message: String(error),
+                    message: "Send failed",
                   },
                   { status: 500 },
                 ),
@@ -184,14 +201,12 @@ export function createFetchHandler(config: Client.Config): {
   };
 }
 
-const handler = createFetchHandler(readSamvaConfig());
-
-export default handler;
-
 if (import.meta.main) {
+  const handler = createFetchHandler(readSamvaConfig());
   const port = Number(Bun.env.PORT ?? 3000);
   Bun.serve({
     port,
+    hostname: "127.0.0.1",
     fetch: handler.fetch,
   });
   console.log(`Effect SDK example listening on http://localhost:${port}`);

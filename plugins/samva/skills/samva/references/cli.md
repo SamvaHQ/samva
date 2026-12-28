@@ -6,6 +6,7 @@ as diagnostics. Run `samva <command> --help` before using a command with unfamil
 - [Install and completions](#install-and-completions)
 - [Execution context](#execution-context)
 - [Command map](#command-map)
+- [Service announcements](#service-announcements)
 - [Derived commands and raw API requests](#derived-commands-and-raw-api-requests)
 - [Send and wait](#send-and-wait)
 - [Safe mutations and output](#safe-mutations-and-output)
@@ -97,7 +98,7 @@ Resolution order is deterministic:
 | Email send and readiness | `samva email send`, `email doctor`, `email domains`, `email senders` (both have `set-default`), `email receiving`, `email review`, and `email tracking`                                                                 |
 | Message inspection       | `samva messages` with `list`, `get`, `events`, or `wait`                                                                                                                                                                |
 | Scheduled email          | `samva scheduled-messages` with `create`, `list`, `get`, `cancel`, or `resume`                                                                                                                                          |
-| Campaigns                | `samva campaigns` with `create`, `list`, `get`, `update`, `archive`, `report <campaignId> <runId>` (email only; directional opens/clicks), and the `runs` group                                                         |
+| Campaigns                | `samva campaigns` with `create`, `list`, `get`, `update`, `archive`, `report <campaignId> <runId>` (email only; directional opens/clicks), `estimate`, `exclude`, and the `runs` group                                  |
 | Templates                | `samva templates` with `init`, `dev`, `check`, `render`, `snapshot`, `publish`, `types`, `suggest`, `from-brief`, `from-website`, and remote lifecycle commands                                                         |
 | Mailboxes                | `samva mailboxes` with `list`, `create`, `get`, `update`, `pause`, `resume`, `remove`, `threads`, `read`, `send`, `reply`, `events`, `actions list\|get\|cancel\|retry\|approve\|deny`, and `spam list\|discard\|empty` |
 | Customer webhooks        | `samva webhooks` with `list`, `get`, `secret`, `test`, `logs`, `stats`, `retry`, `rotate-secret`, `create`, `update`, or `remove`                                                                                       |
@@ -106,6 +107,30 @@ Resolution order is deterministic:
 | Feedback                 | `samva feedback send`                                                                                                                                                                                                   |
 | Machine help             | `samva help --json`                                                                                                                                                                                                     |
 | Any public API operation | Find its dedicated command with `samva --help`. Use `samva api <path>` to request the raw response.                                                                                                                     |
+
+## Service announcements
+
+For a required, non-promotional account notice, use a
+[service announcement](https://samva.dev/docs/channels/email/service-announcements).
+Restricted keys need `--grant messages=write` and `--grant announcements=write`.
+Estimates need at least `--grant contacts=read`.
+
+Manage campaigns with an organization credential. A namespace-confined key can only make
+supported reads such as an authorized in-scope estimate or report.
+
+1. Run `samva campaigns list --revision <revision> --all --jsonl`. Use `--namespace <ns>`
+   for the target. Match revision and namespace exactly, including null for organization scope.
+   Preview unsaved content with `samva campaigns preview --service` and an explicit `--from`.
+2. For a new notice, use `samva campaigns create` with `--service-revision`, `--recipients`,
+   `--from` and the email content. Add `--pilot-size 25` for a pilot. Creation sends nothing.
+   The JSON array pairs each unique `reference` with an `email`. Optional `name` names new
+   contacts. `externalId`, `profile` and `metadata` fill blanks and need `--grant contacts=write`.
+3. Check `samva campaigns preview --campaign-id <id>` and `samva campaigns estimate <id>`.
+   Only run `samva campaigns test --campaign-id <id>` on request. It emails the signed-in person.
+4. After approval, use `samva campaigns runs create <id>`. If unsure whether scheduling succeeded, read the original campaign and its runs before retrying. Check `runs get <id> <run>` and
+   `runs recipients <id> <run> --all --jsonl` under `samva campaigns`. At `pilot_review`, recheck
+   delivery and get approval before `samva campaigns runs resume <id> <run> --continue-pilot`.
+   This sends to everyone left. Never create another revision to retry a send.
 
 ## Derived commands and raw API requests
 
@@ -134,7 +159,8 @@ samva api email/domains
 samva api webhooks -f name=orders -f url=https://example.com/hook -f 'eventTypes[]=message.delivered'
 
 # Use -X for another method; --input sends an exact body from a file or stdin.
-samva api webhooks/wep_abc123 -X DELETE
+# Choose WEBHOOK_ID from samva webhooks list in this organization.
+samva api "webhooks/$WEBHOOK_ID" -X GET
 cat payload.json | samva api messages --input -
 
 # Follow nextCursor. Each page prints on its own line; --slurp prints one array.
@@ -349,9 +375,8 @@ results), pages through `PAGER` in a terminal, and ends with the Samva Mail URL.
 the thread page (`items`, `nextCursor`; `--all` for every page) or the message, plus `url`. `--web`
 opens that URL; under `--no-input` it prints it. A reply from a thread link answers its latest
 inbound message; if the thread is too long to search that way, the command fails before writing and
-asks for `<mailbox-id> <message-id>`. A thread a send
-started stays in the `sent` folder when replies arrive, so `--folder inbox` omits it; omit `--folder`
-and pass `--unread` to find replies. `--folder` takes `inbox`, `assigned`, `pending`, `sent`,
+asks for `<mailbox-id> <message-id>`. A reply appears in `inbox` and the thread remains in `sent`, so
+`--folder inbox --unread` finds new replies. `--folder` takes `inbox`, `assigned`, `pending`, `sent`,
 `archived`, `trash`, or `spam`.
 
 `send` and `reply` take exactly one of `--text` or `--html`, plus `--idempotency-key`; `reply --all`
@@ -369,14 +394,15 @@ a sender name, else the mailbox `name`. `endpoints update` takes `--display-name
 `--clear-display-name`, and `--default`.
 
 `actions list <mailbox-id> [--state <state>]` pages with `--limit`, `--cursor`, and
-`--all --jsonl`. Read the action with `actions get <mailbox-id> <action-id> --json` and review it.
+`--all --jsonl`. Use the original receipt's action ID with `actions get <mailbox-id> <action-id> --json`.
+Show the proposer, frozen recipients, channel and message or tool effect in private. Stop for
+an explicit decision on that exact action and round from a person with an admin grant.
 `actions approve <mailbox-id> <action-id> --review-round <observed-round>` and
 `actions deny <mailbox-id> <action-id> --review-round <observed-round> [--reason <reason>]` require a
 person signed in with `samva login`, different from the proposer. The required round is the
 positive `data.decision.reviewRound` you read, never a default or an unreviewed latest value.
 Approval can also take `--edit-text "Your reviewed reply"`. A stale round returns `409`; refresh the
-action and review the new decision before deciding again. Preview with `--dry-run`; pass `--yes`
-to confirm in automation.
+action and review the new decision before deciding again. Preview with `--dry-run`. Never use `--yes` as a substitute for review.
 
 `actions cancel <mailbox-id> <action-id>` and `actions retry` need a permitted person signed in with
 `samva login`; an API key is refused with `403`, so an automation cannot cancel or retry its own
@@ -494,20 +520,20 @@ result's `data` adds an aggregate `ok` boolean, and human output marks checks wi
 Read the API `_tag` (CLI `reason`, MCP `error.tag`) and its message before choosing the next call.
 Do not retry a rejected request unchanged. CLI `next` and MCP `hint` carry recovery guidance.
 
-| Tag                                                            | Next action                                                                                                                                   |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ValidationError`                                              | Fix each dotted path in `fields`, then retry.                                                                                                 |
-| `UnauthorizedError`                                            | Supply an active bearer key; in the CLI run `samva login` or set `SAMVA_API_KEY`.                                                             |
-| `ForbiddenError`                                               | Follow the next step the message ends with; a person-only operation or policy refusal needs a person, not a broader key.                      |
-| `ResourceNotFoundError`                                        | Call the matching list operation to find a valid id.                                                                                          |
-| `RateLimitedError`                                             | Wait `retryAfterSeconds` before retrying.                                                                                                     |
-| `PaymentRequiredError`                                         | Check usage, the reset time, and the plan's limits in billing.                                                                                |
-| `FlagDisabledError`                                            | Use an enabled feature for the organization.                                                                                                  |
-| `OnboardingReviewRequiredError`                                | Follow `nextAction`; do not send again until review permits it.                                                                               |
-| `FromAddressRequiredError`                                     | Pass `from: { email }` with one of `addresses`, or set a default sender; the send was not accepted.                                           |
-| `ConflictError`                                                | Read the resource and resolve the conflict before retrying.                                                                                   |
-| `TemplateSourceError`                                          | Fix the template source as `diagnostics` describe, then retry.                                                                                |
-| `InternalError`, `ExternalServiceError`, `GatewayTimeoutError` | Retry once, preserving a send's idempotency key; report a repeat failure with `feedback_send` or `samva feedback send`, naming the operation. |
+| Tag                                                            | Next action                                                                                                                  |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ValidationError`                                              | Fix each dotted path in `fields`, then retry.                                                                                |
+| `UnauthorizedError`                                            | Supply an active bearer key; in the CLI run `samva login` or set `SAMVA_API_KEY`.                                            |
+| `ForbiddenError`                                               | Follow the next step the message ends with; a person-only operation or policy refusal needs a person, not a broader key.     |
+| `ResourceNotFoundError`                                        | Call the matching list operation to find a valid id.                                                                         |
+| `RateLimitedError`                                             | Wait `retryAfterSeconds` before retrying.                                                                                    |
+| `PaymentRequiredError`                                         | Check usage, the reset time, and the plan's limits in billing.                                                               |
+| `FlagDisabledError`                                            | Use an enabled feature for the organization.                                                                                 |
+| `OnboardingReviewRequiredError`                                | Follow `nextAction`; do not send again until review permits it.                                                              |
+| `FromAddressRequiredError`                                     | Pass `from: { email }` with one of `addresses`, or set a default sender; the send was not accepted.                          |
+| `ConflictError`                                                | Read the resource and resolve the conflict before retrying.                                                                  |
+| `TemplateSourceError`                                          | Fix the template source as `diagnostics` describe, then retry.                                                               |
+| `InternalError`, `ExternalServiceError`, `GatewayTimeoutError` | Reconcile writes first. Retry only safe reads or identical keyed operations within their replay window. Stop on uncertainty. |
 
 Check `skippedRecipients` on send receipts before treating every requested address as accepted.
 Each entry names the address and suppression reason; `topic-unsubscribe` also names its

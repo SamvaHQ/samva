@@ -8,6 +8,9 @@ if (!apiKey) {
   throw new Error("SAMVA_API_KEY is not set. Copy .env.example to .env and add your key.");
 }
 
+const from = process.env.SAMVA_FROM?.trim();
+const to = process.env.TEST_RECIPIENT?.trim();
+if (!from || !to) throw new Error("Set SAMVA_FROM and TEST_RECIPIENT before sending");
 const samva = createClient({ apiKey });
 
 // Render the template once, then derive a plain-text fallback from the HTML.
@@ -16,11 +19,12 @@ const html = await render(
 );
 const text = toPlainText(html);
 
-// No `from` — Samva sends from the verified sender configured on your account.
 const message = await samva.messages.send({
-  to: [{ email: "ada@example.com" }],
+  from: { email: from },
+  to: [{ email: to }],
+  mailboxHistory: { visibility: "off" },
   channel: "email",
-  email: { subject: "Verify your email", html, text },
+  email: { subject: "Verify your email", html, text, tracking: { opens: false, clicks: false } },
 });
 
-console.log("Sent message:", message);
+console.log("Message accepted", message.id);

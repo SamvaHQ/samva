@@ -15,11 +15,6 @@ export function supabaseAuthBaseURL(env: HookEnv): string {
   }
 
   const projectRef = env.SUPABASE_PROJECT_REF?.trim();
-  if (!projectRef) {
-    throw new Error(
-      "Set SUPABASE_AUTH_URL or SUPABASE_PROJECT_REF before building Supabase verify links.",
-    );
-  }
-
-  return `https://${projectRef}.supabase.co`;
+  if (projectRef) return `https://${projectRef}.supabase.co`;
+  return getRequiredEnv(env, "SUPABASE_URL").replace(/\/+$/u, "");
 }

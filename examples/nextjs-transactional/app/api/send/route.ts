@@ -1,50 +1,36 @@
-import { buildContactEmail } from "../../../lib/contact-email";
-import { samva } from "../../../lib/samva";
+import { submitContact, validContact } from "../../../lib/contact-email";
 
 export const runtime = "edge";
 
-interface SendRequestBody {
-  readonly name?: unknown;
-  readonly email?: unknown;
-  readonly message?: unknown;
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
-
 export async function POST(request: Request) {
-  const body: unknown = await request.json().catch(() => null);
-  if (!isRecord(body)) {
-    return Response.json({ ok: false, error: "Expected a JSON object." }, { status: 400 });
+  const token = process.env.SAMVA_SEND_TOKEN;
+  if (!token) return Response.json({ error: "Send endpoint not configured" }, { status: 503 });
+  if (request.headers.get("authorization") !== `Bearer ${token}`)
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await request.json().catch(() => null);
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Object.keys(body).some((key) => !["name", "email", "message"].includes(key)) ||
+    typeof body.email !== "string" ||
+    typeof body.message !== "string" ||
+    (body.name !== undefined && typeof body.name !== "string")
+  ) {
+    return Response.json({ error: "Invalid contact fields" }, { status: 400 });
   }
-
-  const { name, email, message } = body as SendRequestBody;
-  const recipientEmail = readString(email);
-  const text = readString(message);
-
-  if (!recipientEmail || !text) {
-    return Response.json({ ok: false, error: "email and message are required." }, { status: 400 });
-  }
-
-  const senderName = readString(name);
   const contact = {
-    email: recipientEmail,
-    message: text,
-    ...(senderName ? { name: senderName } : {}),
+    name: body.name?.trim() ?? "",
+    email: body.email.trim(),
+    message: body.message.trim(),
   };
+  if (!validContact(contact))
+    return Response.json({ error: "Invalid contact fields" }, { status: 400 });
 
-  let result;
   try {
-    result = await samva.messages.send({
-      to: [{ email: recipientEmail }],
-      channel: "email",
-      email: buildContactEmail(contact),
-    });
+    const receipt = await submitContact(contact);
+    return Response.json({ ok: true, id: receipt.id });
   } catch {
-    return Response.json({ ok: false, error: "Failed to send message." }, { status: 502 });
+    return Response.json({ error: "Unable to accept the enquiry." }, { status: 502 });
   }
-
-  return Response.json({ ok: true, result });
 }

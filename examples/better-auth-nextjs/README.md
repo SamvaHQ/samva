@@ -24,6 +24,14 @@ curl -fsS http://localhost:3000/api/auth/ok
 
 Expect `{"ok":true}`. If Next.js picked a different port, use the URL it printed.
 
+## Check the callback without delivery
+
+From the repository root, run `bun run test examples/better-auth-nextjs`.
+The test signs up an in-memory user and inspects the outgoing request with
+a simulated transport. It checks that the code is present and the send
+disables tracking and shared mailbox history. The example supplies these
+settings explicitly so they also apply with `@samva/better-auth` 0.20.0.
+
 ## Try an email callback
 
 Set `SAMVA_API_KEY` to a server-side key for an account with a default sender.

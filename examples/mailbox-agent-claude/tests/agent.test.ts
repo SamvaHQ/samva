@@ -160,16 +160,15 @@ test("sends nothing when the drafter leaves the message for a person", async () 
   assert.equal(replies.length, 0);
 });
 
-test("never drafts for an automated sender", async () => {
+test.each([
+  ["automated sender", { from: { address: "no-reply@example.com" } }],
+  ["SMS", { channel: "sms" }],
+  ["unknown channel", { channel: "other" }],
+] as const)("skips %s without replying", async (_, message) => {
   const { samva, replies } = samvaHarness();
   const draft = vi.fn(async () => "Hello");
 
-  await handleEvent(
-    samva,
-    received({ from: { address: "no-reply@example.com" } }),
-    draft,
-    () => {},
-  );
+  await handleEvent(samva, received(message), draft, () => {});
 
   assert.equal(draft.mock.calls.length, 0);
   assert.equal(replies.length, 0);

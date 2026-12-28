@@ -118,6 +118,28 @@ describe("Samva agent plugin contract", () => {
     );
   });
 
+  it("requires the plugin guide to explain how to check the hosted archive", async () => {
+    const root = await fixture();
+    const path = resolve(root, "plugins/samva/README.md");
+    await writeFile(path, (await readFile(path, "utf8")).replaceAll("SHA-256", "checksum"));
+    expect(await validateAgentPlugin(root)).toContain("README.md is missing SHA-256");
+  });
+
+  it("rejects a bundle relabeled as an earlier skill version", async () => {
+    const root = await fixture();
+    const path = resolve(root, "plugins/samva/skills/samva/SKILL.md");
+    await writeFile(
+      path,
+      (await readFile(path, "utf8")).replace("version: 0.5.0", "version: 0.4.0"),
+    );
+    await editJson(root, "plugins/samva/provenance.json", (value) => {
+      value.skill.version = "0.4.0";
+    });
+    expect(await validateAgentPlugin(root)).toContain(
+      "Pin a new skill version and digest when the bundle changes",
+    );
+  });
+
   it("rejects tools that are unavailable in the canonical MCP surface", async () => {
     const root = await fixture();
     const path = resolve(root, "plugins/samva/skills/samva/references/mcp.md");

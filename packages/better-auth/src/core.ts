@@ -41,6 +41,7 @@ export async function renderAndSend<Trigger extends SamvaEmailTrigger>(
   await client.messages.send({
     to: [{ email }],
     channel: "email",
-    email: rendered,
+    email: { ...rendered, tracking: { opens: false, clicks: false } },
+    mailboxHistory: { visibility: "off" },
   });
 }

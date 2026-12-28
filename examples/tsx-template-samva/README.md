@@ -7,6 +7,7 @@ installs.
 
 ```sh
 bun install
+bun run check
 bun run dev
 ```
 
@@ -17,7 +18,7 @@ update the authored TSX.
 ## Structure
 
 ```text
-templates/welcome.tsx             the starter's one-email entry
+templates/welcome.tsx             a custom welcome email with three input fields
 templates/receipt.tsx             .map, &&, ?: and fmt.money in the static profile
 templates/components/line-item.tsx  a partial: props to JSX, inlined by the compiler
 starter.css                       the project's look as Tailwind v4 theme variables
@@ -33,10 +34,11 @@ this project can be imported.
 ## Check, render, look
 
 ```sh
-bunx samva templates check
-bunx samva templates render receipt --fixture default
-bunx samva templates render welcome --fixture team --format html
-bunx samva templates snapshot welcome --fixture default
+bun run samva templates check
+bun run samva templates render welcome --fixture default --offline
+bun run samva templates render receipt --fixture default --offline
+bun run samva templates render welcome --fixture team --format html --offline
+bun run samva templates snapshot welcome --fixture default --offline
 ```
 
 `check` type-checks, compiles every template, and renders every fixture; it exits `1` with located
@@ -46,29 +48,38 @@ and dark, to `.samva/snapshots`, and needs `playwright` in the project or a syst
 `bun run typecheck` is the TypeScript-only gate, and `bun run build` writes the compiled artifact to
 `dist/templates.json`.
 
+The `welcome` template here takes `firstName`, `workspace` and `ctaUrl`.
+The managed starter at the same path has additional fields. To keep it, render
+its own fixtures and use its generated input type.
+
 ## Publish and send
 
-Published templates live in a Samva-managed Git repository. `samva templates init` creates one
-from the canonical starter, which registers `templates/welcome.tsx`, and clones it. Copy this
-example's templates and theme into the clone, register the second entry, then push and publish:
+Stop after the offline checks to keep the examples local. To publish, follow
+the [managed project walkthrough](../../cookbooks/tsx-templates.md#commit-and-publish)
+using this directory as the starting point. After `templates init` and before
+checking the welcome email, copy `starter.css` and `theme.css` from this
+example into the new project. Review and stage those files with the welcome
+entry if they changed. The starter already registers `templates/welcome.tsx`.
+
+Keep the shell with `SAMVA_CLI` set to the executable from the example. To add the second email, copy `templates/receipt.tsx` and
+`templates/components/line-item.tsx` to the same paths in the managed clone.
+Run the checks there before registering or publishing anything.
 
 ```sh
-bunx samva templates init --name "Welcome email" --dir ../welcome-email
-cp -R templates theme.css starter.css ../welcome-email/
-cd ../welcome-email
-bunx samva templates add templates/receipt.tsx
-git add -A && git commit -m "feat: welcome and receipt templates" && git push origin main
-bunx samva templates publish --all
+"$SAMVA_CLI" templates check
+"$SAMVA_CLI" templates render receipt --fixture default --offline
 ```
 
-`add` registers the entry under its `defineTemplate` id, and `publish --all` publishes every
-registered template at the pushed commit.
-
-Generate typed inputs for the application that sends them:
+When you are ready to register and publish the receipt, confirm its destination
+and review the files. These commands assume the project's branch is `main`.
 
 ```sh
-bunx samva templates types --out src/samva-templates.ts
+"$SAMVA_CLI" templates add templates/receipt.tsx
+git add -- templates/receipt.tsx templates/components/line-item.tsx
+git commit -m "Add the receipt email"
+git push origin main
+"$SAMVA_CLI" templates publish templates/receipt.tsx --commit HEAD
 ```
 
-See the [TSX template authoring cookbook](../../cookbooks/tsx-templates.md) for the full loop and
-the template-send call.
+For the [typed welcome send](../../cookbooks/tsx-templates.md#send-a-published-template),
+use all three fields from the `default` fixture. The link comes from `ctaUrl`.

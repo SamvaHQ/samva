@@ -17,11 +17,8 @@ function Home() {
     <main className="page">
       <section className="intro">
         <p className="eyebrow">TanStack Start + Samva</p>
-        <h1>Send transactional email from a server function</h1>
-        <p>
-          This form validates input in a TanStack Start `createServerFn`, builds a server-only Samva
-          client per request, and sends through `samva.messages.send`.
-        </p>
+        <h1>Contact the team</h1>
+        <p>Your enquiry goes to the team inbox. Include the email address we can use to reply.</p>
       </section>
 
       <form
@@ -37,33 +34,34 @@ function Home() {
           try {
             await send({
               data: {
-                to: String(form.get("to") ?? ""),
+                email: String(form.get("email") ?? ""),
                 subject: String(form.get("subject") ?? ""),
                 message: String(form.get("message") ?? ""),
               },
             });
             setStatus("accepted");
             formElement.reset();
-          } catch (err) {
+          } catch {
             setStatus("idle");
-            setError(err instanceof Error ? err.message : "Unable to send email");
+            setError("Unable to submit the enquiry. Check the fields and try again later.");
           }
         }}
       >
         <label>
-          Recipient email
-          <input name="to" type="email" placeholder="ada@example.com" required />
+          Your email
+          <input name="email" maxLength={254} type="email" placeholder="ada@example.com" required />
         </label>
 
         <label>
           Subject
-          <input name="subject" placeholder="Welcome to Samva" required />
+          <input name="subject" maxLength={160} placeholder="Welcome to Samva" required />
         </label>
 
         <label>
           Message
           <textarea
             name="message"
+            maxLength={4000}
             placeholder="Thanks for trying the TanStack Start example."
             required
             rows={6}
@@ -71,7 +69,7 @@ function Home() {
         </label>
 
         <button type="submit" disabled={status === "sending"}>
-          {status === "sending" ? "Sending..." : "Send email"}
+          {status === "sending" ? "Sending..." : "Send enquiry"}
         </button>
 
         {error ? (
@@ -80,7 +78,9 @@ function Home() {
           </p>
         ) : null}
         {status === "accepted" ? (
-          <p className="form-message success">Message accepted by Samva.</p>
+          <p className="form-message success" role="status">
+            Message accepted by Samva.
+          </p>
         ) : null}
       </form>
     </main>

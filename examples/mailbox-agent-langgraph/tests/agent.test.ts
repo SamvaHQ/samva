@@ -253,11 +253,15 @@ test("throws when Samva refuses the reply for another reason", async () => {
   );
 });
 
-test("never runs the agent for an automated sender", async () => {
+test.each([
+  ["automated sender", { from: { address: "no-reply@example.com" } }],
+  ["SMS", { channel: "sms" }],
+  ["unknown channel", { channel: "other" }],
+] as const)("skips %s without replying", async (_, message) => {
   const { samva, replies } = samvaHarness();
   const model = modelCalling("reply_to_customer", { text: "Hello" });
 
-  await run(samva, received({ from: { address: "no-reply@example.com" } }), model);
+  await run(samva, received(message), model);
 
   assert.equal(model.callCount, 0);
   assert.equal(replies.length, 0);

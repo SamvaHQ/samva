@@ -14,8 +14,7 @@ export default function ContactPage() {
         <p className="eyebrow">Server Action</p>
         <h1>Contact form</h1>
         <p className="lede">
-          Submit the form to call a server action that sends
-          <code>samva.messages.send</code> with your server-only API key.
+          Your enquiry goes to the team inbox. Include the email address we can use to reply.
         </p>
         <ContactForm />
       </section>

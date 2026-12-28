@@ -1,25 +1,30 @@
-export interface ContactEmailInput {
-  readonly name?: string;
-  readonly email: string;
-  readonly message: string;
+import { samva } from "./samva";
+
+interface Contact {
+  email: string;
+  message: string;
+  name: string;
 }
 
-const escapeHtml = (value: string): string =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+export const validContact = ({ email, message, name }: Contact) =>
+  email.length <= 254 &&
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
+  message.length > 0 &&
+  message.length <= 4000 &&
+  name.length <= 100;
 
-export function buildContactEmail({ name, email, message }: ContactEmailInput) {
-  const displayName = name ? escapeHtml(name) : "there";
-  const safeEmail = escapeHtml(email);
-  const safeMessage = escapeHtml(message).replaceAll("\n", "<br />");
-
-  return {
-    subject: "Thanks for contacting us",
-    html: `<p>Hi ${displayName},</p><p>Thanks for reaching out. We received your message and will reply to ${safeEmail}.</p><blockquote>${safeMessage}</blockquote>`,
-    text: `Hi ${name || "there"},\n\nThanks for reaching out. We received your message and will reply to ${email}.\n\n${message}`,
-  };
+export async function submitContact({ email, message, name }: Contact) {
+  const inbox = process.env.CONTACT_TO;
+  const from = process.env.SAMVA_FROM;
+  if (!inbox || !from) throw new Error("Configure CONTACT_TO and SAMVA_FROM");
+  // Keep unverified visitor fields in the text part, never in the envelope or headers.
+  return samva.messages.send({
+    from: { email: from },
+    to: [{ email: inbox }],
+    channel: "email",
+    email: {
+      subject: "New website enquiry",
+      text: `Contact: ${name || "Visitor"}\nEmail: ${email}\n\n${message}`,
+    },
+  });
 }

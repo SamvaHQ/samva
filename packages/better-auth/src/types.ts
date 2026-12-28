@@ -11,11 +11,10 @@ export type SamvaClient = {
     readonly send: (input: {
       readonly to: ReadonlyArray<{ readonly email: string }>;
       readonly channel: "email";
-      readonly email: {
-        readonly subject: string;
-        readonly html: string;
-        readonly text?: string;
+      readonly email: SamvaRenderedEmail & {
+        readonly tracking?: { readonly opens: false; readonly clicks: false };
       };
+      readonly mailboxHistory?: { readonly visibility: "off" };
     }) => Promise<unknown>;
   };
 };

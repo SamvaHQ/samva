@@ -113,11 +113,12 @@ false` keeps the message text out of them, and `tracingDisabled: true` sends non
 
 ## The approval rule
 
-Give the agent a mailbox-scoped key whose policy is
-`{ match: { effect: "write" }, atLeast: "person" }`. A reply then returns
-`state: "approvalRequired"` and nothing is sent until a person approves it in the dashboard or with
-`samva login`. An API key can never approve a send. A message that talks the model into a bad
-reply still waits for a person.
+Have an administrator [set up a mailbox-scoped key](./mailboxes.md#create-a-mailbox-and-a-scoped-key)
+with the rule `{ match: { effect: "write" }, atLeast: "person" }`. With that rule,
+an agent reply returns `state: "approvalRequired"`. The agent cannot approve it.
+A different person with mailbox `admin` access must [review that exact reply](./mailboxes.md#review-one-held-reply).
+Match its action ID, recipient, channel, text and round before choosing approve or deny.
+A changed round requires a new review.
 
 ## WhatsApp from the same mailbox
 

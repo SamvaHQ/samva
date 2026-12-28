@@ -8,21 +8,26 @@ interface VerifyURLInput {
   readonly siteURL: string;
 }
 
+export class InvalidHookPayload extends Error {}
+
 export interface EmailDeliveryTarget {
+  readonly role: "primary" | "current" | "new";
   readonly email: string;
   readonly verifyURL?: string;
   readonly otp?: string;
 }
 
 export function buildVerifyURL(input: VerifyURLInput, env: HookEnv): string {
-  const tokenHash = input.tokenHash.trim();
+  const tokenHash = input.tokenHash?.trim();
   if (!tokenHash) {
-    throw new Error(`Cannot build Supabase verify URL for ${input.type} without token_hash.`);
+    throw new InvalidHookPayload(
+      `Cannot build Supabase verify URL for ${input.type} without token_hash.`,
+    );
   }
 
-  const redirectTo = input.redirectTo.trim() || input.siteURL.trim();
+  const redirectTo = input.redirectTo?.trim() || input.siteURL?.trim();
   if (!redirectTo) {
-    throw new Error(
+    throw new InvalidHookPayload(
       `Cannot build Supabase verify URL for ${input.type} without redirect_to or site_url.`,
     );
   }
@@ -41,8 +46,11 @@ export function deliveryTargetsForEmailData(
   data: EmailData,
   env: HookEnv,
 ): ReadonlyArray<EmailDeliveryTarget> {
+  if (!user?.email?.trim() || !data?.email_action_type)
+    throw new InvalidHookPayload("Incomplete email request");
   if (data.email_action_type === "reauthentication") {
-    return [{ email: user.email, otp: data.token }];
+    if (!data.token?.trim()) throw new InvalidHookPayload("Missing reauthentication code");
+    return [{ role: "primary", email: user.email, otp: data.token }];
   }
 
   if (data.email_action_type === "email_change") {
@@ -51,6 +59,7 @@ export function deliveryTargetsForEmailData(
 
   return [
     {
+      role: "primary",
       email: user.email,
       verifyURL: buildVerifyURL(
         {
@@ -72,32 +81,22 @@ function emailChangeTargets(
 ): ReadonlyArray<EmailDeliveryTarget> {
   const newEmail = user.new_email?.trim();
 
-  if (data.token_hash_new?.trim()) {
-    const targets: EmailDeliveryTarget[] = [
-      {
-        email: user.email,
-        verifyURL: buildVerifyURL(
-          {
-            tokenHash: data.token_hash_new,
-            type: data.email_action_type,
-            redirectTo: data.redirect_to,
-            siteURL: data.site_url,
-          },
-          env,
-        ),
-        otp: data.token,
-      },
-    ];
+  if (!newEmail) throw new InvalidHookPayload("Missing new address");
 
-    if (!newEmail) {
-      throw new Error("Cannot send secure email-change confirmation without user.new_email.");
-    }
-
-    const newTarget: EmailDeliveryTarget = {
-      email: newEmail,
+  const target = (
+    role: "current" | "new",
+    email: string,
+    tokenHash: string,
+    otp: string | undefined,
+  ): EmailDeliveryTarget => {
+    if (!otp?.trim()) throw new InvalidHookPayload("Missing email-change code");
+    return {
+      role,
+      email,
+      otp,
       verifyURL: buildVerifyURL(
         {
-          tokenHash: data.token_hash,
+          tokenHash,
           type: data.email_action_type,
           redirectTo: data.redirect_to,
           siteURL: data.site_url,
@@ -105,29 +104,13 @@ function emailChangeTargets(
         env,
       ),
     };
-    const newOtp = data.token_new?.trim();
-    targets.push(newOtp ? { ...newTarget, otp: newOtp } : newTarget);
-
-    return targets;
+  };
+  if (data.token_hash_new?.trim()) {
+    // Secure Email Change pairs the current address with token_hash_new, and the new one with token_hash.
+    return [
+      target("current", user.email, data.token_hash_new, data.token),
+      target("new", newEmail, data.token_hash, data.token_new),
+    ];
   }
-
-  if (!newEmail) {
-    throw new Error("Cannot send email-change confirmation without user.new_email.");
-  }
-
-  return [
-    {
-      email: newEmail,
-      verifyURL: buildVerifyURL(
-        {
-          tokenHash: data.token_hash,
-          type: data.email_action_type,
-          redirectTo: data.redirect_to,
-          siteURL: data.site_url,
-        },
-        env,
-      ),
-      otp: data.token_new?.trim() || data.token,
-    },
-  ];
+  return [target("new", newEmail, data.token_hash, data.token_new?.trim() || data.token)];
 }

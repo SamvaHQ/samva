@@ -8,7 +8,7 @@
     "build": "deno task typecheck",
     "smoke": "deno task typecheck",
     "test": "vitest run supabase/functions/send-email",
-    "typecheck": "tsgo --noEmit --project tsconfig.json && deno task typecheck"
+    "typecheck": "tsc --noEmit --project tsconfig.json && deno task typecheck"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -20,6 +20,7 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }
 }

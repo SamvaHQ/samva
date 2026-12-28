@@ -1,8 +1,13 @@
 import { render, toPlainText } from "react-email";
 
 import { ConfirmSignup, EmailChange, Invite, MagicLink, Reauth, Recovery } from "./emails/index.ts";
-import type { EmailData, HookEnv, SamvaClient, SendEmailHookPayload, User } from "./types.ts";
-import { deliveryTargetsForEmailData, type EmailDeliveryTarget } from "./verify-url.ts";
+import { getRequiredEnv } from "./env.ts";
+import type { EmailData, HookEnv, SamvaClient, SendEmailHookPayload } from "./types.ts";
+import {
+  InvalidHookPayload,
+  deliveryTargetsForEmailData,
+  type EmailDeliveryTarget,
+} from "./verify-url.ts";
 
 interface RenderedEmail {
   readonly subject: string;
@@ -14,22 +19,41 @@ export async function dispatchSupabaseAuthEmail(
   payload: SendEmailHookPayload,
   client: SamvaClient,
   env: HookEnv,
+  eventId: string,
+  recordAcceptance?: (key: string, messageId: string) => void,
 ): Promise<void> {
+  const from = getRequiredEnv(env, "SAMVA_FROM");
   const targets = deliveryTargetsForEmailData(payload.user, payload.email_data, env);
 
   for (const target of targets) {
-    const rendered = await renderForAction(payload.email_data, payload.user, target);
-    await client.messages.send({
-      to: [{ email: target.email }],
-      channel: "email",
-      email: rendered,
-    });
+    const rendered = await renderForAction(payload.email_data, target);
+    const key = deliveryKey(eventId, payload.email_data.email_action_type, target.role);
+    const receipt = await client.messages.send(
+      {
+        from: { email: from },
+        to: [{ email: target.email }],
+        channel: "email",
+        email: { ...rendered, tracking: { opens: false, clicks: false } },
+        mailboxHistory: { visibility: "off" },
+      },
+      key,
+    );
+    recordAcceptance?.(key, receipt.id);
   }
+}
+
+/** Redelivery can reorder targets. A role is stable and contains no address, code or link. */
+export function deliveryKey(
+  eventId: string,
+  action: string,
+  role: EmailDeliveryTarget["role"],
+): string {
+  const purpose = role === "primary" ? action : `${action}-${role}`;
+  return `supabase-${purpose}-${eventId}`;
 }
 
 export async function renderForAction(
   data: EmailData,
-  _user: User,
   target: EmailDeliveryTarget,
 ): Promise<RenderedEmail> {
   const html = await renderHtmlForAction(data, target);
@@ -76,7 +100,7 @@ async function renderHtmlForAction(data: EmailData, target: EmailDeliveryTarget)
     case "reauthentication":
       return render(<Reauth otp={target.otp ?? data.token} />);
     default:
-      throw new Error(`Unhandled email_action_type: ${data.email_action_type}`);
+      throw new InvalidHookPayload("Unsupported email action");
   }
 }
 

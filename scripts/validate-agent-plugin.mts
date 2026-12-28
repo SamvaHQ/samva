@@ -4,6 +4,12 @@ import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const canonicalEndpoint = "https://mcp.samva.dev";
+const pluginVersion = "0.5.0";
+// A skill version must always identify the same files, even if provenance is regenerated.
+const skillDigests = new Map([
+  ["0.4.0", "sha256:afee19ed9512d8f445da6c63d72552b030b3d52fc11d826a81e3fa973c06eaf1"],
+  ["0.5.0", "sha256:ad3999bd1358139a72d0ad6c41c17e955eb2009ed7ac3ad0a92d7ae5ea6e282b"],
+]);
 const chatgptPluginId = "plugin_asdk_app_6a8ebcc4c4c48191b5a3a53638f7b972";
 const chatgptListingUrl = `https://chatgpt.com/plugins/${chatgptPluginId}`;
 const cursorClientId = "samva-cursor-plugin";
@@ -167,7 +173,8 @@ export const validateAgentPlugin = async (repositoryRoot: string): Promise<Array
   ] as const;
   for (const [label, manifest] of manifests) {
     if (manifest.name !== "samva") errors.push(`${label} name must be samva`);
-    if (manifest.version !== "0.4.0") errors.push(`${label} version must be 0.4.0`);
+    if (manifest.version !== pluginVersion)
+      errors.push(`${label} version must be ${pluginVersion}`);
   }
   await Promise.all([
     ...manifests.flatMap(([label, manifest]) => [
@@ -251,6 +258,9 @@ export const validateAgentPlugin = async (repositoryRoot: string): Promise<Array
       if (bundle.digest !== (await bundleDigest(pluginRoot))) {
         errors.push("Skill bundle digest does not match provenance");
       }
+      if (!version || !skillDigests.has(version) || skillDigests.get(version) !== bundle.digest) {
+        errors.push("Pin a new skill version and digest when the bundle changes");
+      }
     } catch (error) {
       errors.push(`Cannot calculate skill bundle digest: ${errorMessage(error)}`);
     }
@@ -328,6 +338,7 @@ export const validateAgentPlugin = async (repositoryRoot: string): Promise<Array
   }
 
   const publicDocRequirements = new Map([
+    ["README.md", ["./provenance.json", "SHA-256", "SDK and CLI compatibility"]],
     [
       "docs/chatgpt.md",
       [

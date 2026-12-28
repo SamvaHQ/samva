@@ -4,6 +4,20 @@
 
   let { form }: PageProps = $props();
   let pending = $state(false);
+
+  function submitContact(element: HTMLFormElement) {
+    const action = enhance(element, () => {
+      pending = true;
+      return async ({ update }) => {
+        try {
+          await update();
+        } finally {
+          pending = false;
+        }
+      };
+    });
+    return () => action.destroy();
+  }
 </script>
 
 <svelte:head>
@@ -16,29 +30,20 @@
     <p class="eyebrow">Form action</p>
     <h1>Contact form</h1>
     <p class="lede">
-      Submit this form to run <code>src/routes/contact/+page.server.ts</code> and send
-      through Samva with your server-only API key.
+      Your enquiry goes to the team inbox. Include the email address we can use to reply.
     </p>
 
-    <form
-      method="POST"
-      use:enhance={() => {
-        pending = true;
-        return async ({ update }) => {
-          await update();
-          pending = false;
-        };
-      }}
-    >
+    <form method="POST" {@attach submitContact}>
       <label>
         Name
-        <input name="name" autocomplete="name" value={form?.values?.name ?? ""} />
+        <input name="name" maxlength="100" autocomplete="name" value={form?.values?.name ?? ""} />
       </label>
 
       <label>
         Email
         <input
           name="email"
+          maxlength="254"
           type="email"
           autocomplete="email"
           required
@@ -48,7 +53,7 @@
 
       <label>
         Message
-        <textarea name="message" required rows="5">{form?.values?.message ?? ""}</textarea>
+        <textarea name="message" maxlength="4000" required rows="5">{form?.values?.message ?? ""}</textarea>
       </label>
 
       <button type="submit" disabled={pending}>{pending ? "Sending..." : "Send"}</button>
@@ -59,7 +64,7 @@
     {/if}
 
     {#if form?.success}
-      <p class="status success">Message accepted by Samva.</p>
+      <p class="status success" role="status">Message accepted by Samva.</p>
     {/if}
   </section>
 </main>
@@ -75,17 +80,20 @@
 
   .shell {
     display: grid;
+    box-sizing: border-box;
     min-height: 100vh;
     place-items: center;
-    padding: 2rem;
+    padding: clamp(1rem, 5vw, 2rem);
   }
 
   .panel {
-    width: min(100%, 42rem);
+    box-sizing: border-box;
+    width: min(100%, 46rem);
+    min-width: 0;
     border: 1px solid #dedbd2;
     border-radius: 8px;
     background: #fff;
-    padding: 2rem;
+    padding: clamp(1rem, 5vw, 2rem);
     box-shadow: 0 10px 30px rgb(0 0 0 / 8%);
   }
 
@@ -121,12 +129,14 @@
 
   label {
     display: grid;
+    min-width: 0;
     gap: 0.4rem;
     font-weight: 700;
   }
 
   input,
   textarea {
+    min-width: 0;
     width: 100%;
     box-sizing: border-box;
     border: 1px solid #cfcabd;
@@ -155,12 +165,6 @@
   button:disabled {
     cursor: wait;
     opacity: 0.65;
-  }
-
-  code {
-    border-radius: 4px;
-    background: #f0eee8;
-    padding: 0.08rem 0.28rem;
   }
 
   .status {

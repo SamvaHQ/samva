@@ -9,13 +9,14 @@
     "send": "bun run src/send.ts",
     "serve": "bun run src/server.ts",
     "smoke": "bun run src/smoke.ts",
-    "typecheck": "tsgo --noEmit"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "effect": "4.1.2",
     "samva": "^0.73.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4"
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
   }
 }

@@ -4,6 +4,9 @@ import { verifyRequest, WebhookVerificationError } from "samva/webhooks";
 
 type Bindings = {
   SAMVA_API_KEY: string;
+  SAMVA_FROM: string;
+  SAMVA_SEND_TOKEN: string;
+  CONTACT_TO: string;
   SAMVA_WEBHOOK_SECRET: string;
 };
 
@@ -24,6 +27,10 @@ const readString = (value: unknown): string => (typeof value === "string" ? valu
 app.get("/", (c) => c.text("samva + hono on workers"));
 
 app.post("/send", async (c) => {
+  const { SAMVA_SEND_TOKEN: token, SAMVA_FROM: from, CONTACT_TO: inbox } = c.env;
+  if (!token || !from || !inbox) return c.json({ error: "Send endpoint not configured" }, 503);
+  if (c.req.header("Authorization") !== `Bearer ${token}`)
+    return c.json({ error: "Unauthorized" }, 401);
   const body: unknown = await c.req.json().catch(() => null);
   if (!isRecord(body)) {
     return c.json({ error: "Expected a JSON object." }, 400);
@@ -33,9 +40,16 @@ app.post("/send", async (c) => {
   const recipientEmail = readString(to);
   const emailSubject = readString(subject);
 
-  if (!recipientEmail || !emailSubject) {
+  if (
+    !recipientEmail ||
+    !emailSubject ||
+    emailSubject.length > 160 ||
+    /[\r\n]/.test(emailSubject)
+  ) {
     return c.json({ error: "to and subject are required" }, 400);
   }
+
+  if (recipientEmail !== inbox) return c.json({ error: "Recipient not allowed" }, 403);
 
   const apiKey = c.env.SAMVA_API_KEY;
   if (!apiKey) {
@@ -45,7 +59,8 @@ app.post("/send", async (c) => {
   const samva = createClient({ apiKey });
   try {
     const message = await samva.messages.send({
-      to: [{ email: recipientEmail }],
+      from: { email: from },
+      to: [{ email: inbox }],
       channel: "email",
       email: {
         subject: emailSubject,
@@ -58,7 +73,7 @@ app.post("/send", async (c) => {
   } catch (error) {
     if (!(error instanceof SamvaApiError) && !(error instanceof SamvaTransportError)) throw error;
 
-    return c.json({ ok: false, error: error.message }, 502);
+    return c.json({ ok: false, error: "Send failed" }, 502);
   }
 });
 

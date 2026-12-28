@@ -231,11 +231,15 @@ test("rethrows a Samva failure so the cursor is not saved", async () => {
   await assert.rejects(handleEvent(samva, received(), replying("Hi."), () => {}));
 });
 
-test("never runs a turn for an automated sender", async () => {
+test.each([
+  ["automated sender", { from: { address: "no-reply@example.com" } }],
+  ["SMS", { channel: "sms" }],
+  ["unknown channel", { channel: "other" }],
+] as const)("skips %s without replying", async (_, message) => {
   const { samva, replies } = samvaHarness();
   const turn = vi.fn<AgentTurn>(async () => {});
 
-  await handleEvent(samva, received({ from: { address: "no-reply@example.com" } }), turn, () => {});
+  await handleEvent(samva, received(message), turn, () => {});
 
   assert.equal(turn.mock.calls.length, 0);
   assert.equal(replies.length, 0);

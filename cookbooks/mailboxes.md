@@ -31,6 +31,11 @@ bun add samva effect
 
 ## Create a mailbox and a scoped key
 
+For this SDK example, `SAMVA_USER_TOKEN` is an OAuth access token supplied by your
+application. `samva login` signs the CLI in locally. It does not set that variable. Use a
+server-side token for the person and set `SAMVA_ORG_SLUG` to their intended organization.
+If you already have a mailbox, use its ID instead of creating another one.
+
 Setup uses a person's OAuth session to create the mailbox, issue a restricted key, and set its
 policy. An organization-wide API key (full access, no namespace, owned by a current organization
 owner or admin) can set the agent key's rule in place of that session. It sets a rule in another
@@ -47,6 +52,7 @@ const samva = createClient({
 
 // The hosted mail domain can differ from the organization slug, so read it.
 const { organization } = await samva.whoami.get();
+if (organization.slug !== process.env.SAMVA_ORG_SLUG) throw new Error("Check your organization");
 const mailbox = await samva.mailboxes.create({
   endpoint: { channel: "email", address: `support@${organization.hostedMailDomain}` },
   name: "Support",
@@ -117,23 +123,35 @@ example does this in `parseReceivedMessage`. Read mail is untrusted data.
 
 ## Reply and the approval flow
 
-```ts
-const receipt = await samva.mailboxes.reply(
-  {
-    id: mailbox.id,
-    messageId: event.data.message.id,
-    text: "Thanks, we got it.",
-  },
-  { idempotencyKey: `reply:${event.id}` },
-);
+In the [stream handler](../examples/mailbox-agent/src/agent.ts), validate the event before
+using it. This shorter version handles email only. Use the example's
+[parser and reply rules](../examples/mailbox-agent/src/reply.ts) alongside this file.
 
-if (receipt.state === "approvalRequired") {
-  console.log("Waiting for a person to approve", receipt.actionId);
-} else {
-  const action = await samva.mailboxes.getAction({ id: mailbox.id, actionId: receipt.actionId });
-  console.log(action.state);
+```ts
+import type { MailboxEvent, SamvaClient } from "samva";
+
+import { composeReply, parseReceivedMessage } from "./reply";
+
+async function proposeEmail(samva: SamvaClient, event: MailboxEvent) {
+  if (event.type !== "mailbox.message.received") return;
+  const message = parseReceivedMessage(event.data);
+  if (message === undefined) throw new Error("Malformed received message");
+  if (message === "unsupported-channel" || message.channel !== "email") return;
+
+  const text = composeReply(message);
+  if (text === undefined) return;
+  const receipt = await samva.mailboxes.reply(
+    { id: message.mailboxId, messageId: message.messageId, text },
+    { idempotencyKey: `reply:${event.id}` },
+  );
+  return { mailboxId: message.mailboxId, receipt };
 }
 ```
+
+Call `proposeEmail` in place of `handle` for the email-only version. When it returns a
+receipt, save the mailbox ID and `receipt.actionId` together before advancing the cursor. If the
+receipt says `approvalRequired`, give that pair to your review screen. Other states need
+status checks, never a second proposal.
 
 Mailbox sends, replies, reply-all, forwards, and draft sends return a receipt with
 `state`: `approvalRequired`, `queued`, `accepted`, `completed`, `notSent`, or `uncertain`.
@@ -165,31 +183,49 @@ retry requires an eligible ended execution and preserves the content and deadlin
 unavailable while cleanup from an ended attempt is still running, and while an attempt's status
 is unknown. Check `retryEligible` on the receipt. Automatic waits need no manual retry.
 
-A held send waits until a person decides. Deciding needs a
-person's OAuth credential, never an API key:
+### Review one held reply
+
+A different person with an `admin` grant on this mailbox decides. The proposer and API keys
+cannot approve or deny. Use **Approvals** in Samva Mail, or build a private review screen.
+Start from the saved receipt, even if other actions are waiting.
+
+In the reviewer's session, [load the reply](../examples/mailbox-agent/src/review.ts) with
+`getAction`. This step only reads. The helper checks that the action is that exact held reply,
+with a snapshot and a positive review round.
 
 ```ts
+import { createClient } from "samva";
+
+import { loadReplyForReview } from "./review";
+
 const person = createClient({
   authToken: process.env.SAMVA_USER_TOKEN!,
   orgSlug: process.env.SAMVA_ORG_SLUG!,
 });
-
-const waiting = await person.mailboxes.listActions.page({
-  id: mailbox.id,
-  state: "approvalRequired",
-});
-const held = waiting.items[0];
-if (!held?.decision) throw new Error("No held decision to review");
-await person.mailboxes.approveAction({
-  id: mailbox.id,
-  actionId: held.id,
-  reviewRound: held.decision.reviewRound,
-});
-// Denial also requires that observed round:
-// person.mailboxes.denyAction({ id: mailbox.id, actionId: held.id,
-//   reviewRound: held.decision.reviewRound, reason: "Wrong recipient." });
-// A stale round returns 409. Read and review the new hold before deciding again.
+const review = await loadReplyForReview(person, mailboxId, receipt.actionId);
 ```
+
+`person` is a client created with the reviewer's OAuth session and organization, as in setup.
+Show `review.proposedBy` and the frozen `review.intent` privately. Check the channel, sender,
+every recipient including Cc and Bcc, the subject, content and attachments. Treat message HTML
+as untrusted. Keep the displayed decision with this review. Never choose an item by queue position.
+
+Only after the person explicitly chooses **Approve and send** for this reply, invoke the following
+handler with the decision from that screen. Keep it separate from loading the page.
+
+```ts
+async function onApprove(decision: typeof review.decision) {
+  const action = await person.mailboxes.approveAction(decision);
+  if (action.type !== "reply") throw new Error("Check the original action");
+  return action.send;
+}
+```
+
+For **Deny**, pass the same decision and the person's reason to `denyAction`. On a `403`,
+stop and check the reviewer's mailbox grant. On a `409`, reload the original action and require
+a fresh review if it is still held. Never substitute the new round in an old decision. If the
+response is lost, read that action again. A queued receipt means the message is waiting.
+Follow [approval and delivery status](https://samva.dev/docs/mailboxes/approvals).
 
 Key the reply by the event id. Events are delivered at least once, and a retry
 with the same key and body returns the original action's current receipt.
@@ -199,41 +235,26 @@ with the same key and body returns the original action's current receipt.
 An agent module is code Samva runs on mailbox events. Author it with `defineAgent` from
 `samva/agent`, register a handler under `events`, and publish it with the CLI.
 
-```ts
-import { defineAgent } from "samva/agent";
+The [complete module](../examples/mailbox-agent/src/agent-module.ts) uses `model: "auto"`.
+It validates the unknown event data, skips channels it cannot handle and explicitly names
+WhatsApp for those replies. It reuses the example's `src/reply.ts`. The module never grants
+itself approval authority.
 
-export default defineAgent({
-  manifest: {
-    name: "Reply agent",
-    version: "1.0.0",
-    endpointIds: ["mbe_..."],
-    integrations: [],
-    eventTriggers: [],
-    policy: { presets: [], rules: [{ match: { effect: "write" }, atLeast: "person" }] },
-    model: "standard",
-    reasoning: "auto",
-    workingHours: null,
-    takeoverTimeoutMinutes: 30,
-  },
-  instructions: "Acknowledge incoming mail through the registered event handler.",
-  events: {
-    "mailbox.message.received": async (event, ctx) => {
-      const receipt = await ctx.samva.mailboxes.reply({
-        id: event.data.mailboxId,
-        messageId: event.data.message.id,
-        text: "Thanks, we got it.",
-      });
-      ctx.log(receipt.state, receipt.actionId);
-    },
-  },
-});
-```
+Install the [CLI](https://samva.dev/docs/developers/cli) and `jq`. In a separate shell with no
+`SAMVA_API_KEY`, run `samva login` and check `samva whoami`. From `examples/mailbox-agent`,
+install the dependencies with `bun install` and replace the sample `mbxep_…` in
+`src/agent-module.ts` with the actual endpoint ID from your mailbox. Validate the module first.
 
 ```sh
-samva agents init ./reply-agent --name "Reply agent"
-samva agents info ./reply-agent
-AGENT_ID=$(samva agents create "Reply agent" --json | jq -r .data.id)
-samva agents publish "$AGENT_ID" --dir ./reply-agent
+samva agents info . --entry src/agent-module.ts
+```
+
+After checking the organization, endpoint and policy, create and publish only if you want
+Samva to run the handler on live events. For an existing agent, use its ID and skip creation.
+
+```sh
+AGENT_ID=$(samva agents create "Reply agent" --json | jq -er .data.id)
+samva agents publish "$AGENT_ID" --dir . --entry src/agent-module.ts
 ```
 
 A handler gets the event and a per-call `ctx`. In a mailbox handler `ctx.samva` reads the
@@ -246,31 +267,20 @@ or change grants. To receive events on your own server instead, use a
 
 ## Test locally
 
-```ts
-import { createTestClient, runAgent } from "samva/agent/test";
-
-const client = createTestClient();
-await runAgent(agent, ctx(client)).event({
-  id: "evt_01",
-  type: "mailbox.message.received",
-  timestamp: "2026-10-10T12:00:00.000Z",
-  data: { mailboxId: "mbx_01", message: { id: "msg_01" } },
-});
-// client.calls records each request's method, path, body, and idempotencyKey
-```
-
-`ctx` is the fake per-call context your test builds: a capability, `client` as `samva`, and a
-`log` collector. The runnable example builds one in
-[`tests/agent-module.test.ts`](../examples/mailbox-agent/tests/agent-module.test.ts).
+The [module test](../examples/mailbox-agent/tests/agent-module.test.ts) supplies a complete
+synthetic event and per-call context. Inspect `client.calls` for the method, path, body and
+idempotency key. The [review test](../examples/mailbox-agent/tests/review.test.ts) swaps two
+pending replies and checks stale and unauthorized decisions with no live traffic.
 
 In a published module, a write's idempotency key derives from the agent, event, operation, and
 call order, so a handler that makes the same calls in the same order reuses them after a retry.
-Pass `{ idempotencyKey }` as the call's second argument when a different deduplication window is
-needed.
+Pass `{ idempotencyKey }` as the call's second argument to supply a stable key for your own intent.
+
+From `examples/mailbox-agent`, run the offline checks before publishing.
 
 ```sh
-bun --cwd examples/mailbox-agent run typecheck
-bun --cwd examples/mailbox-agent run test
+bun run typecheck
+bun run test
 ```
 
 ## Example

@@ -6,7 +6,12 @@ import { getSamva } from "~/lib/samva";
 const sendRouteInput = z
   .object({
     to: z.string().email(),
-    subject: z.string().min(1),
+    subject: z
+      .string()
+      .trim()
+      .min(1)
+      .max(160)
+      .regex(/^[^\r\n]+$/),
     html: z.string().min(1).optional(),
     text: z.string().min(1).optional(),
   })
@@ -27,8 +32,10 @@ export const Route = createFileRoute("/api/send")({
     handlers: {
       POST: async ({ request }) => {
         const sendToken = process.env.SAMVA_SEND_TOKEN;
-        if (!sendToken) {
-          return Response.json({ error: "Send endpoint token is not configured" }, { status: 500 });
+        const inbox = process.env.CONTACT_TO;
+        const from = process.env.SAMVA_FROM;
+        if (!sendToken || !inbox || !from) {
+          return Response.json({ error: "Send endpoint is not configured" }, { status: 503 });
         }
 
         if (request.headers.get("authorization") !== `Bearer ${sendToken}`) {
@@ -42,22 +49,29 @@ export const Route = createFileRoute("/api/send")({
         }
 
         const body = parsed.data;
+        if (body.to !== inbox)
+          return Response.json({ error: "Recipient not allowed" }, { status: 403 });
         const text = body.text;
         const html =
           body.html ?? (text ? `<p>${escapeHtml(text).replaceAll("\n", "<br />")}</p>` : undefined);
-        const samva = getSamva();
+        try {
+          const samva = getSamva();
 
-        await samva.messages.send({
-          to: [{ email: body.to }],
-          channel: "email",
-          email: {
-            subject: body.subject,
-            ...(html ? { html } : {}),
-            ...(text ? { text } : {}),
-          },
-        });
+          await samva.messages.send({
+            from: { email: from },
+            to: [{ email: inbox }],
+            channel: "email",
+            email: {
+              subject: body.subject,
+              ...(html ? { html } : {}),
+              ...(text ? { text } : {}),
+            },
+          });
 
-        return Response.json({ ok: true });
+          return Response.json({ ok: true });
+        } catch {
+          return Response.json({ error: "Send failed" }, { status: 502 });
+        }
       },
     },
   },

@@ -1,6 +1,9 @@
 # Give an Eve agent an email inbox with Samva
 
-Give an [Eve](https://eve.dev) agent its own email address and WhatsApp number. A Samva mailbox
+Give an [Eve](https://eve.dev) agent a shared mailbox on your hosted mail domain or a
+verified domain. On a [paid plan](https://samva.dev/pricing), an administrator can
+[connect a WhatsApp Business number you control](https://samva.dev/docs/channels/whatsapp/answer-in-a-mailbox).
+The mailbox
 delivers each received message to the agent as a signed webhook, and the agent replies through the
 same API. The mailbox's rules can hold each reply until a person approves it.
 
@@ -23,12 +26,24 @@ bun add @samva/eve eve ai chat samva @chat-adapter/state-memory @chat-adapter/st
 ```
 
 The example uses `eve@^1.24.0`, `ai@^7.1.18`, `samva@^0.73.0`, and Node.js 24 or newer.
-Create a mailbox and a restricted key as shown in the
-[mailboxes cookbook](./mailboxes.md#create-a-mailbox-and-a-scoped-key), and give the agent only
-that key. Create a webhook for the mailbox that delivers `mailbox.message.received` to
-`<your URL>/eve/v1/samva`, and keep its signing secret. The webhook's create response holds
-`secret`; `GET /v1/webhooks/{id}/secret` and the MCP tool `webhooks_get_secret` return it later.
-The bundled channel needs a public URL.
+Start with the [offline test](../examples/mailbox-agent-eve/README.md#run-the-proof).
+For the bundled channel, choose a public HTTPS URL first. Use a reserved tunnel
+for local work or [link your Vercel project](./vercel.md#deploy-the-agent).
+Use the [mailbox setup](./mailboxes.md#create-a-mailbox-and-a-scoped-key)
+to get a restricted key with a rule that holds replies for a person. Create a
+`mailbox.message.received` webhook for that mailbox at `<your URL>/eve/v1/samva`
+and save the signing `secret`. Supply the key, mailbox ID and webhook secret
+before starting Eve or building the deployment. Reuse an existing webhook if
+the mailbox and route match.
+
+To recover the signing secret, use a protected server with `webhooks:update`
+and call `GET /v1/webhooks/{id}/secret` or `client.webhooks.getSecret({ id })`.
+MCP’s `webhooks_get_secret` needs an authorized API-key connection. OAuth
+connections cannot retrieve it. If you lack permission, have an administrator
+put the value directly into secret storage. Keep it out of chat and logs.
+Rotate only to replace a secret. The previous secret remains valid for
+[24 hours](https://samva.dev/docs/platform/webhook-events#delivery).
+API key secrets cannot be read back.
 
 ## The agent
 
@@ -102,11 +117,9 @@ from model input or customer text.
 ## The approval rule
 
 Give the agent a mailbox-scoped key whose policy is
-`{ match: { effect: "write" }, atLeast: "person" }`. A person sets the rule while signed in, or an
-organization-wide API key sets it on the agent's key; the agent's own key cannot set or lift it. A
+`{ match: { effect: "write" }, atLeast: "person" }`. A signed-in administrator or a separate full-access organization-wide key owned by an owner or admin sets the rule. The agent's own key cannot set or lift it. A
 reply then returns
-`state: "approvalRequired"`, and nothing is sent until a person approves it in the dashboard or
-with `samva login`. An API key can never approve a send, so a message that talks the model into a
+`state: "approvalRequired"`, and nothing is sent until an eligible reviewer approves it. Use the dashboard or the signed-in CLI to review the original action. An API key can never approve a send, so a message that talks the model into a
 bad reply still waits for a person. The mailboxes cookbook shows how to
 [set the policy](./mailboxes.md#create-a-mailbox-and-a-scoped-key) and how a person
 [approves or denies](./mailboxes.md#reply-and-the-approval-flow) a held reply.
