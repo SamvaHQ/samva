@@ -7,7 +7,7 @@ installs.
 
 ```sh
 bun install
-bun run check
+bun run templates:check
 bun run dev
 ```
 

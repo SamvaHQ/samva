@@ -8,18 +8,30 @@ ones.
 
 - [Bun](https://bun.com) `>= 1.4.4` (the repo's package manager)
 - Node.js `>= 24.10.0`
+- Deno for the Supabase example (CI uses 2.9.5)
 
 ## Local setup
 
 ```sh
-bun install
+bun install --frozen-lockfile
+bun run verify
 ```
+
+Run `bun run verify` before opening a PR. It runs the checks below, builds the examples with
+placeholder credentials and leaves publishing and live integration tests to separate commands.
+Bun 1.5 reserves `bun check` for native type checking here.
+
+CI runs the build, typechecks, tests, lint and formatting separately. It also tests the latest
+Eve release. Version PRs check example dependency ranges. Merging a version PR triggers
+publishing. Use `bun run release:check` to include the package audit locally.
 
 Common tasks (run from the repo root):
 
 ```sh
 bun run build         # build all packages
-bun run typecheck     # type-check with tsgo
+bun run typecheck     # run each workspace compiler
+bun run templates:check
+bun run agent-plugin:check
 bun run test          # run the Vitest suite
 bun run lint          # oxlint
 bun run format:check  # oxfmt --check
@@ -56,8 +68,7 @@ sends.
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit
   messages and PR titles (e.g. `feat(<integration>): ...`).
-- Keep changes scoped; run `build`, `typecheck`, `test`, `lint`, and
-  `format:check` before opening a PR.
+- Keep changes scoped; run `bun run verify` before opening a PR.
 - A review of a diff, by a person or a tool, applies the rules in
   [`REVIEW.md`](./REVIEW.md).
 

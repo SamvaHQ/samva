@@ -9,7 +9,7 @@
     "dev": "astro dev",
     "preview": "astro preview",
     "typecheck": "astro check",
-    "wrangler:dev": "wrangler dev"
+    "dev:wrangler": "wrangler dev"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.4",

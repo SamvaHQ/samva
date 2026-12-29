@@ -42,7 +42,7 @@ the nine bundled files together.
 The [`docs`](./docs) directory explains Codex and Cursor package loading, the
 published ChatGPT plugin, direct Claude MCP connection, authentication and
 permission boundaries, and synthetic verification examples. Run
-`bun run validate:agent-plugin` from the repository root for the automated
+`bun run agent-plugin:check` from the repository root for the automated
 packaging checks.
 
 ## SDK and CLI compatibility

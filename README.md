@@ -260,13 +260,14 @@ use real credentials, so run the offline checks first.
 This is a [Bun](https://bun.com) + [Turborepo](https://turborepo.com) monorepo.
 
 ```sh
-bun install
-bun run build
-bun run typecheck
-bun run test
-bun run lint
-bun run format:check
+bun install --frozen-lockfile
+bun run verify
 ```
+
+Use Node.js 24.10 or newer, the Bun version in `package.json` and Deno for the Supabase
+example. `verify` checks formatting, lint, the plugin and templates, then builds,
+typechecks and tests the workspace. It needs no Samva credentials. See
+[Contributing](./CONTRIBUTING.md) for CI and release checks.
 
 ## Related open source
 
