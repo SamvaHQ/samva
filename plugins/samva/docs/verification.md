@@ -9,7 +9,7 @@ customer result.
 Run from the `Samva` repository root:
 
 ```bash
-bun run validate:agent-plugin
+bun run agent-plugin:check
 bunx vitest run plugins/samva/tests/plugin.test.ts
 ```
 

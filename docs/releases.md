@@ -119,7 +119,7 @@ npm 2FA:
 
 ```sh
 npm whoami
-GH_TOKEN="$(gh auth token)" bun run release
+GH_TOKEN="$(gh auth token)" bun run release:publish
 ```
 
 Restore CI as the default path after that emergency succeeds.

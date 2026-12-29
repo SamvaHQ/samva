@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "samva templates dev",
-    "check": "samva templates check",
+    "templates:check": "samva templates check",
     "build": "samva templates build --out dist/templates.json",
     "typecheck": "tsc --noEmit"
   },
