@@ -45,7 +45,6 @@ const evaluation = defineEval({
     assert.ok(grant.tools.names.every((name) => name.startsWith("samva.")));
     for (const required of [
       "samva.templates_create_from_website",
-      "samva.approval_requests_create",
       "samva.approval_requests_get",
       "samva.brands_update",
       "samva.email_domains_add",
@@ -54,6 +53,7 @@ const evaluation = defineEval({
       assert.ok(grant.tools.names.includes(required), `Missing connected tool ${required}`);
     }
     for (const forbidden of [
+      "samva.approval_requests_create",
       "samva.messages_send_email",
       "samva.whatsapp_setup_links_create",
       "samva.contacts_merge",

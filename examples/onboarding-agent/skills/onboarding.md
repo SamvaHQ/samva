@@ -51,11 +51,14 @@ Ask which domain they want to send from and the sender address (for example `hel
 domain). Check `samva.email_domains_list` and `samva.email_senders_list` first so you do not
 propose something that exists.
 
-Create one approval request with `samva.approval_requests_create` containing the exact
-`email_domains_add` and `email_senders_add` calls. Send them the `approvalUrl` from its result and
-tell them nothing changes until they approve it there, signed in to Samva. The request expires
-after 30 minutes; if it does, create a new one. Check its state with `samva.approval_requests_get`
-when they say they approved.
+Request each missing resource separately. Call `samva.email_domains_add` first if the domain
+is missing. Wait for a recorded decision and check that the domain exists before requesting
+`samva.email_senders_add`. The agent policy requires a person for each change.
+
+If the host holds an action, wait for its decision. If a connected tool returns
+`approval_required`, share its `outcome.approvalUrl` with the eligible approver. When they say
+they decided, check `samva.approval_requests_get` with the original request ID. Never repeat
+the write to check its status. Stop on refusal or expiry and explain what still needs attention.
 
 After approval, explain that the domain needs DNS records before it verifies, and that the
 dashboard shows the records to add.
