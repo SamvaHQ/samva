@@ -35,7 +35,7 @@ these qualified names. The MCP server itself advertises unqualified names.
 
 The manifest permits only the reads and writes needed for this flow. It requires person approval
 for `samva.email_domains_add` and `samva.email_senders_add`; the host also applies its integration policy.
-Present the approval page and wait for its recorded decision. Observe domain status before
+Wait for the recorded decision on each change. Observe domain status before
 claiming verification. Do not retry a held action as a new write.
 
 ## Resume on lifecycle events
@@ -68,7 +68,8 @@ Before enabling it on a live WhatsApp endpoint, sign in through the connection l
 number and walk the flow once: binding, starter template, approval, and the `domain.updated`
 follow-up.
 
-For the owner's approval page, use `samva.approval_requests_create` to propose one immutable batch
-of exact `email_domains_add` and `email_senders_add` calls. Creating the proposal runs without an
-agent-policy hold; the connected account's owner still has to approve its execution. Read its
-status with `samva.approval_requests_get`. Direct domain/sender calls retain their person floors.
+Request a missing domain with `samva.email_domains_add`. Verify the domain exists before calling
+`samva.email_senders_add` for a missing sender. Both calls require a person under the example's
+policy. If the connected account also requires review, share the returned `outcome.approvalUrl`
+with an eligible approver and read the decision with `samva.approval_requests_get`. Check the
+original request after an interruption to avoid repeating a completed change.

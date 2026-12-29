@@ -46,7 +46,8 @@ address or a connection account ID as identity proof.
 
 The selected integration tools reach the contact's own connected account. The integration catalog qualifies names as `samva.<MCP tool name>`, which is what the manifest
 grant and tool policy match. Domain and sender creation have explicit `person` policy floors, in addition to the host's integration policy and
-approval rules. Approval belongs on the owner's approval page; it is not an agent tool.
+approval rules. The agent requests each change separately and checks the result before moving on.
+Only a person can release a hold.
 
 The instructions distinguish a starter from a completed design, link the account only after the
 connection completes, and pick up across event turns. Outside the 24-hour WhatsApp window the host

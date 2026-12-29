@@ -13,7 +13,7 @@ description: >-
   mcp.samva.dev, SAMVA_API_KEY, agent mailbox, Samva WhatsApp, SML, Samva
   Markup Language, and template editor agent.
 metadata:
-  version: 0.5.0
+  version: 0.6.0
 ---
 
 # Samva
@@ -80,9 +80,9 @@ Read only the reference needed for the selected surface:
 4. Read a resource after mutating it when later work depends on its current status or revision.
 5. Keep secrets in environment variables. Production API keys start with `samva_sk_live_`; keys
    outside production start with `samva_sk_test_`.
-6. When the API, an SDK method, a CLI command, or an MCP tool is confusing, broken, or missing
-   something, tell Samva: `POST /v1/feedback`, `samva.feedback.send`, or `feedback_send`. Name the
-   operation and the resource id, and leave out secrets and recipients' personal data.
+6. Send feedback to Samva only when the user explicitly asks you to report a problem. If a
+   capability is missing, explain the limitation to the user and stop. When asked to report it,
+   use `POST /v1/feedback`, `samva.feedback.send`, or `feedback_send`. Omit secrets and personal data.
 
 ## Find an email
 
@@ -116,16 +116,15 @@ Docs: <https://samva.dev/docs/mailboxes> and <https://samva.dev/docs/mailboxes/c
   key.
 - To hold a key's sends and replies, set a rule for effect `write` (`atLeast: "person"`). A
   permitted key send runs directly unless policy requires review; a `final` rule alone does not
-  hold sends. A person's OAuth session with the selected organization writes any policy scope. An
+  hold sends. Edit rules in the dashboard. An MCP OAuth connection cannot change them. An
   API key writes policy only if it is full-access, not namespace-confined, and owned by an
   organization owner or admin: it sets another key's rules (never its own) and can only tighten a
   mailbox's (keep every rule, add `person` or `never` floors or `decide: "never"`); organization and agent
   policy stay with a person. Held sends return `state: "approvalRequired"` and
   wait for a different person. The action's `resolution` and the `mailbox.action.resolved` event
   say how the wait ended. Draft with `mailboxes.createDraft` when a send is not needed.
-- Only a person signed in (`samva login` or an OAuth connection) approves or denies an action and
-  discards held malware. An MCP connection can request those calls, but a person resolves the
-  request; an API key is refused.
+- Use Samva Mail to approve a held send. An MCP OAuth connection cannot approve it. An API
+  key cannot approve or deny an action or discard held malware.
 - Approval and denial must carry the positive `decision.reviewRound` observed in `getAction` or
   `getNeedsYou`; CLI decisions require `--review-round`. A stale round returns `409`. Refresh and
   review the action before deciding its new round; never default or silently substitute a round.
