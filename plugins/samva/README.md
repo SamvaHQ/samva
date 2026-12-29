@@ -19,9 +19,10 @@ the client ID is a public identifier and the flow still requires PKCE. API-key
 clients may configure `SAMVA_API_KEY` or an `X-API-Key` header in their own
 private client settings; never add a key to this repository.
 
-The hosted server performs live organization-scoped reads and writes. Confirm
-each requested mutation deliberately, use a stable idempotency key for
-retryable sends, and follow the revision-safe workflow for template edits.
+Check the client's confirmation settings before connecting. Individual sends
+can run without another prompt. Use `mailbox_draft_create` to save a message
+without sending it. Use a stable idempotency key when retrying a send.
+Campaign launches normally require a separate review in Samva.
 
 ## Included surfaces
 
@@ -78,8 +79,8 @@ control characters in sender names and subjects and malformed email addresses, w
 `422` response.
 
 Mailbox sends and replies use scoped decision rules. Set a `write` minimum of `person` for
-reviewed keys; `sendMode` and `--send-mode` are not accepted. Approvals use a person's OAuth
-session. Policy writes do too, except that an organization-wide API key may set another key's
+reviewed keys; `sendMode` and `--send-mode` are not accepted. Use Samva Mail to approve held sends
+and the dashboard to manage rules. An eligible organization-wide API key may set another key's
 rules and tighten a mailbox's, never its own. Approval and denial carry the observed
 `decision.reviewRound`, and CLI decisions require `--review-round`. A stale round returns `409`.
 

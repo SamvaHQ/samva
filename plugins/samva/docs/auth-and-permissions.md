@@ -49,22 +49,30 @@ endpoints when exploring the integration. Do not inspect or send customer data
 unless the task explicitly requires it and the caller is authorized for that
 organization.
 
-Policy writes require a person's OAuth session and authority over the policy scope, or an
-organization-wide API key: full access, no namespace, owned by a current organization owner or
-admin. Such a key sets any rule in another key's scope, never its own, and only tightens a
-mailbox's policy; organization and agent policies stay with a person. No API key approves or
+An MCP OAuth connection cannot edit policy or approve held sends. Use the dashboard to manage
+permissions, rules and credentials. Only a full-access API key with no namespace restriction
+and a current organization owner or admin as its owner can write policy. It can set another
+key's rules or tighten a mailbox's rules. It cannot change its own rules or set organization
+or agent policy. No API key approves or
 denies an action. Approval and denial also require the held action's observed
 `decision.reviewRound`; a stale round returns `409`.
 
 ## Side-effect boundary
 
-Write tools can persist Samva resources. Some tools also deliver traffic
-outside Samva. The hosted server's tool-level MCP annotations are authoritative
-and should be shown by the client before invocation.
+Clients decide when to ask before calling a tool. Annotations describe the effect of
+the call. A client may send a message without asking again. Use `mailbox_draft_create`
+for drafts, including replies. Sending tools reject the old `draft: true` argument.
+
+A campaign launch, journey publication or forwarding change normally requires a person
+to review one action in Samva. Organization rules can require review for other actions.
+On `approval_required`, show `outcome.approvalUrl` to an eligible reviewer. Confirming
+executes that action. Check its receipt with `approval_requests_get` before doing anything
+else. A mailbox can separately hold the send for review in Samva Mail.
 
 The canonical MCP tool inventory marks these external deliveries as
 `readOnlyHint: false`, `destructiveHint: true`, and `openWorldHint: true`:
 
+- `mailbox_send`, `mailbox_reply`, `mailbox_forward` and `mailboxes_send_draft`
 - `messages_send_email`
 - `scheduled_messages_schedule_email`
 - `campaigns_schedule_run`

@@ -4,11 +4,12 @@ import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const canonicalEndpoint = "https://mcp.samva.dev";
-const pluginVersion = "0.5.0";
+const pluginVersion = "0.6.0";
 // A skill version must always identify the same files, even if provenance is regenerated.
 const skillDigests = new Map([
   ["0.4.0", "sha256:afee19ed9512d8f445da6c63d72552b030b3d52fc11d826a81e3fa973c06eaf1"],
   ["0.5.0", "sha256:ad3999bd1358139a72d0ad6c41c17e955eb2009ed7ac3ad0a92d7ae5ea6e282b"],
+  ["0.6.0", "sha256:d9c0cdd2d85d6773d1f5819ac573ee57ec287797e6af36e289ac9e568d0a5309"],
 ]);
 const chatgptPluginId = "plugin_asdk_app_6a8ebcc4c4c48191b5a3a53638f7b972";
 const chatgptListingUrl = `https://chatgpt.com/plugins/${chatgptPluginId}`;

@@ -10,7 +10,7 @@ directory, which is documented in [Codex and Cursor](./codex-and-cursor.md).
 | Artifact                 | Where it lives                     | Version                         |
 | ------------------------ | ---------------------------------- | ------------------------------- |
 | ChatGPT plugin listing   | The ChatGPT directory link above   | `1.1.0`, managed by the listing |
-| Codex and Cursor package | `plugins/samva` in this repository | `0.5.0`                         |
+| Codex and Cursor package | `plugins/samva` in this repository | `0.6.0`                         |
 
 The numbers are not comparable. The package in this repository carries a pinned
 snapshot of the Samva agent skill; its source commit and digests are recorded in
@@ -70,9 +70,10 @@ organizations depends on the host, and this guide makes no promise about either.
 
 ## Before a write
 
-Reads are the safe starting point. Sends and other mutations change live
-organization data: confirm each one deliberately and read
-[authentication and permissions](./auth-and-permissions.md) first.
+Check the client settings before sending a message. Samva normally leaves
+the prompt to the client, so a separate dashboard review may never appear.
+Read [authentication and permissions](./auth-and-permissions.md) for the
+actions that still require a person in Samva.
 
 ## Current documentation
 
