@@ -1,3 +1,22 @@
+## @samva/eve@0.6.1
+
+### Use the adapters with Samva 0.73 or 0.74
+
+You can upgrade the SDK and an adapter separately. The adapter API is unchanged.
+
+SDK 0.74 removes `approvalRequests`, `samva/effect/approval-requests` and the approval
+request types. Decide approval requests in the Samva dashboard. Mailbox reply approvals
+are unchanged.
+
+Older publications may have no compiled manifest. Read `publication.manifest.compiled?.version`
+to handle both cases.
+
+### Set up and check the adapters from an installed package
+
+The guides link directly to examples and explain which commands need a source checkout.
+The AI SDK guide shows how to match a reply to its event. Chat SDK and Eve explain
+how to recover a webhook secret and when to configure it.
+
 ## @samva/eve@0.6.0
 
 ### Upgrade your adapter and Samva SDK together

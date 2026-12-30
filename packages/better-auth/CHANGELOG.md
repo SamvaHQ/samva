@@ -1,3 +1,23 @@
+## @samva/better-auth@0.20.1
+
+### Use the adapters with Samva 0.73 or 0.74
+
+You can upgrade the SDK and an adapter separately. The adapter API is unchanged.
+
+SDK 0.74 removes `approvalRequests`, `samva/effect/approval-requests` and the approval
+request types. Decide approval requests in the Samva dashboard. Mailbox reply approvals
+are unchanged.
+
+Older publications may have no compiled manifest. Read `publication.manifest.compiled?.version`
+to handle both cases.
+
+### Keep sign-in links and codes out of shared mailbox history
+
+All eight Samva email callbacks now turn off open and click tracking and
+exclude the message from shared mailbox history, even when the sender or
+domain normally records mail. If you supply your own client, pass through
+`email.tracking` and `mailboxHistory`. Existing custom callbacks are unchanged.
+
 ## @samva/better-auth@0.20.0
 
 ### Upgrade your adapter and Samva SDK together
