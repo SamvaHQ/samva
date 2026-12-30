@@ -205,20 +205,24 @@ no default sender, so pass `--from` on that domain or run `samva email senders s
 
 ## Author templates locally
 
-A template is a TSX file in the static profile, so the CLI reads and renders it without running it.
-Run these in the template project; they look in `templates/` and `emails/`.
+The canonical starter uses `templates/welcome/email.html` and puts named examples
+in `templates/welcome/examples/`. Use the files the project provides. First check the
+working directory and scope. `init` creates a new Samva project and clones it. For an
+existing project, start in its checkout.
 
 ```bash
-samva templates init --name "Order shipped"
-cd order-shipped && bun install --frozen-lockfile   # init does not install dependencies
-samva templates dev
+samva templates init --name "Workspace welcome"
+cd workspace-welcome
+bun install --frozen-lockfile
 samva templates check --json
-samva templates render order-shipped --fixture no-tracking --locale de-DE --time-zone Europe/Berlin
-samva templates snapshot order-shipped --fixture no-tracking
-samva templates publish --commit HEAD
-samva templates types --out src/samva-templates.ts   # { templateId, publicationId }
-samva templates types --by slug --out src/samva-templates.ts   # { templateSlug, templateData }
+samva templates render templates/welcome/email.html --fixture standard --locale de-DE --time-zone Europe/Berlin
+samva templates snapshot templates/welcome/email.html --fixture team
 ```
+
+Use `samva templates dev` for the local editor. Only after review and authorization,
+publish the pushed commit with `samva templates publish --commit HEAD`. Generate
+types with `samva templates types --out src/samva-templates.ts` or add `--by slug`
+for senders that use the current publication.
 
 `check` prints every finding as `file:line:column` with a diagnostic code and a fix; repair the
 location it names and run it again. `snapshot` writes desktop and mobile PNGs in light and dark to

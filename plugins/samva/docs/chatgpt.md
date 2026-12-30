@@ -81,8 +81,8 @@ actions that still require a person in Samva.
   authentication, and the hosted tool catalog.
 - [Agent Skills](https://samva.dev/docs/developers/agent-skills): what a skill
   teaches and how it relates to the hosted tools.
-- [Authoring templates in TSX](https://samva.dev/docs/sml/authoring-tsx):
-  template projects, schemas, fixtures, preview, and publishing.
+- [Authoring templates in HTML](https://samva.dev/docs/sml/authoring-html):
+  template files, example inputs, and local previews.
 
-The older template-document workflow in earlier skill snapshots is superseded by
-the TSX workflow above.
+If you have a TSX project, follow the [migration guide](https://samva.dev/docs/sml/authoring-tsx)
+to preserve template IDs and compare previews before switching senders.

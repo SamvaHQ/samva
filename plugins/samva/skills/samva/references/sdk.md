@@ -467,37 +467,41 @@ from a `ready` address returns a receipt whose action stays `queued` with
 
 ## Create and publish a template from code
 
-```typescript sdk-typecheck-skip="Fragment uses application values or preceding examples: tsxSource"
-const template = await samva.templates.create({ name: "Order shipped", slug: "order-shipped" });
-const opened = await samva.templates.openWorkspace({ id: template.id }); // revision starts at "0"
+Read `entryPath` from the created template and open its workspace. Replace only the
+intended text in the HTML, preserving the example names and the ID pin in `sml.json`.
+
+```typescript
+import { createClient } from "samva";
+
+const samva = createClient({ apiKey: process.env.SAMVA_API_KEY! });
+const template = await samva.templates.create({ name: "Workspace welcome" });
+const { id, entryPath } = template;
+const opened = await samva.templates.openWorkspace({ id });
+const source = opened.files[entryPath];
+if (!source || source.split("Open your workspace").length !== 2) {
+  throw new Error("Inspect the current welcome email before editing it.");
+}
 const patched = await samva.templates.patchWorkspace({
-  id: template.id,
+  id,
   expectedRevision: opened.workspace.revision,
-  patches: [{ path: template.entryPath, content: tsxSource }], // content: null deletes
+  patches: [
+    { path: entryPath, content: source.replace("Open your workspace", "Go to your workspace") },
+  ],
 });
-await samva.templates.checkWorkspace({
-  id: template.id,
+const checked = await samva.templates.checkWorkspace({
+  id,
   expectedRevision: patched.workspace.revision,
 });
-const saved = await samva.templates.saveWorkspace({
-  id: template.id,
-  expectedRevision: patched.workspace.revision,
-  expectedHead: patched.workspace.remoteHead, // the 40-hex head
-  message: "Order shipped email",
-});
-const publication = await samva.templates.publish({
-  id: template.id,
-  projectId: template.projectId,
-  entryPath: template.entryPath,
-  commitSha: saved.commit,
-  expectedWorkspaceRevision: saved.revision,
-});
+console.log(checked.declaration, checked.diagnostics, checked.incompatibilities);
 ```
 
-`create` seeds a starter whose entry is `templates/welcome.tsx`, with its `defineTemplate` `id` set to
-the slug; keep that `id`. Every patch raises `revision`, so read it from each response. Send with
-`samva.email.send({ templateSlug, templateData })`. Over REST, `POST /v1/messages` nests those fields
-under `email`: `{ "channel": "email", "to": [...], "email": { "templateSlug": "...", "templateData": {} } }`.
+Inspect the result before saving. Use `patched.workspace.revision` and
+`patched.workspace.remoteHead` for `saveWorkspace`. Publish only with authorization,
+passing the returned commit and revision. See the
+[complete SDK example](https://samva.dev/docs/sml/create-and-publish-from-code).
+Send with `samva.email.send({ templateSlug, templateData })`. Over REST, `POST /v1/messages`
+nests those fields under `email`.
+
 `templateSlug` takes the slug and `templateId` the `tmpl_...` id; name exactly one.
 
 ## Method names
@@ -547,8 +551,8 @@ the notice.
 
 ## Other services
 
-The client's namespaces are `agents`, `analytics`, `apiKeys`, `attachments`, `brands`, `campaigns`,
-`contactGroups`, `contacts`, `conversations`, `customFields`, `email` (the send
+The client's namespaces are `agents`, `analytics`, `apiKeys`, `attachments`, `brands`,
+`campaignDrafts`, `campaigns`, `contactGroups`, `contacts`, `conversations`, `customFields`, `email` (the send
 facade plus domains, senders, tracking, review, and blocks), `events`,
 `feedback`, `journeys`, `mailboxes`, `media`,
 `messages`, `namespaces`, `operations`, `organizations`, `scheduledMessages`,
@@ -561,6 +565,10 @@ Effect module for a namespace is its kebab-cased path, such as
 
 The `agents` namespace exposes the hosted Agents API: available to every organization. Use `samva.agents` with the Promise client or
 `import * as Agents from "samva/effect/agents"` with Effect.
+
+Rehearse a journey with `samva.journeys.simulate` before `samva.journeys.publish`. It sends nothing
+and saves nothing. Pass the draft `revision` and sample `cases`. A trace that ends `unknown` names
+the consent or result its case left out, so add it and run again.
 
 ## REST equivalent
 

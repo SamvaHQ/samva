@@ -10,6 +10,7 @@ const skillDigests = new Map([
   ["0.4.0", "sha256:afee19ed9512d8f445da6c63d72552b030b3d52fc11d826a81e3fa973c06eaf1"],
   ["0.5.0", "sha256:ad3999bd1358139a72d0ad6c41c17e955eb2009ed7ac3ad0a92d7ae5ea6e282b"],
   ["0.6.0", "sha256:36f40b5e34737540193e36be91810ddb832b20c60a487cca8b8bcd1d838e3322"],
+  ["0.9.0", "sha256:0d9a2602a01305e4099571d869a8dd7b838fc4c85e4d9b5135de36daf6868476"],
 ]);
 const chatgptPluginId = "plugin_asdk_app_6a8ebcc4c4c48191b5a3a53638f7b972";
 const chatgptListingUrl = `https://chatgpt.com/plugins/${chatgptPluginId}`;
@@ -350,7 +351,7 @@ export const validateAgentPlugin = async (repositoryRoot: string): Promise<Array
         "email_check_readiness",
         "https://samva.dev/docs/developers/mcp",
         "https://samva.dev/docs/developers/authentication",
-        "https://samva.dev/docs/sml/authoring-tsx",
+        "https://samva.dev/docs/sml/authoring-html",
       ],
     ],
     [
