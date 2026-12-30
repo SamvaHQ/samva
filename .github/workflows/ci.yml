@@ -98,3 +98,32 @@ jobs:
 
       - name: test
         run: bun run test packages/eve examples/mailbox-agent-eve
+
+  openclaw-plugin:
+    # plugins/openclaw is outside the workspace because it installs an OpenClaw host to test
+    # against. Its tests start that host on loopback with synthetic mail and no model.
+    name: openclaw plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: plugins/openclaw
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: setup bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: setup node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+
+      - name: install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: typecheck, build and test
+        run: bun run verify

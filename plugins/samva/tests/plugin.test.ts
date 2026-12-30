@@ -12,7 +12,9 @@ const temporaryRoots: Array<string> = [];
 const fixture = async (): Promise<string> => {
   const root = await mkdtemp(resolve(tmpdir(), "samva-agent-plugin-"));
   temporaryRoots.push(root);
-  await cp(resolve(repositoryRoot, "plugins"), resolve(root, "plugins"), { recursive: true });
+  await cp(resolve(repositoryRoot, "plugins/samva"), resolve(root, "plugins/samva"), {
+    recursive: true,
+  });
   await cp(resolve(repositoryRoot, ".cursor-plugin"), resolve(root, ".cursor-plugin"), {
     recursive: true,
   });
