@@ -1,0 +1,10 @@
+{
+  "name": "Maya",
+  "currency": "USD",
+  "items": [
+    { "id": "tea", "name": "Tea", "quantity": 2, "price": 4.5 },
+    { "id": "coffee", "name": "Coffee", "quantity": 1, "price": 6 }
+  ],
+  "total": 15,
+  "receiptUrl": "https://app.example.com/receipts/1042"
+}

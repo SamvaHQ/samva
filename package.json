@@ -21,7 +21,7 @@
     "release:version": "GH_TOKEN=\"$(gh auth token)\" bun run tegami version",
     "release:packages:check": "bun run scripts/check-public-packages.mts",
     "verify": "bun run format:check && bun run lint && bun run agent-plugin:check && bun run templates:check && bun run build && bun run typecheck && bun run test",
-    "templates:check": "bun run --filter tsx-template-samva templates:check",
+    "templates:check": "bun run --filter html-template-samva templates:check",
     "release:check": "bun run verify && bun run release:packages:check",
     "release:publish": "bun run release:check && GH_TOKEN=\"$(gh auth token)\" bun run tegami publish",
     "lint": "oxlint .",

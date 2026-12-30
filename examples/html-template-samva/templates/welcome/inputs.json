@@ -1,0 +1,3 @@
+{
+  "ctaUrl": { "type": "string", "minLength": 1 }
+}

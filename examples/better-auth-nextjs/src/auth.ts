@@ -19,7 +19,7 @@ export const auth = betterAuth(
       },
     },
     {
-      // Keep the same privacy settings when installed with @samva/better-auth 0.20.0.
+      // Keep tracking and shared mailbox history off when forwarding the adapter's email.
       client: {
         messages: {
           send: (input) =>

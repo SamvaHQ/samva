@@ -18,7 +18,7 @@ bun run test
 In an existing Next.js app with React installed, add the dependencies used by the example.
 
 ```sh
-bun add @clerk/nextjs@^7.9.24 samva@^0.73.0 server-only @react-email/render @react-email/components
+bun add @clerk/nextjs@^7.9.24 samva@^0.74.0 server-only @react-email/render @react-email/components
 ```
 
 - Create a [server-only client](../examples/clerk-webhook/lib/samva.ts) with `SAMVA_API_KEY`.

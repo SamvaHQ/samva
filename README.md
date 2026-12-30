@@ -9,7 +9,7 @@ Read mail through the API, CLI or hosted MCP server. Follow replies through sign
 or the event stream, and hold agent sends for a person's review.
 
 For application email, start with [transactional delivery](https://samva.dev/docs/developers),
-[login codes and links](./cookbooks/supabase-auth.md) or [templates](./cookbooks/tsx-templates.md).
+[login codes and links](./cookbooks/supabase-auth.md) or [templates](./cookbooks/html-templates.md).
 Ask questions about the code on [DeepWiki](https://deepwiki.com/SamvaHQ/samva).
 
 ## Start here
@@ -118,7 +118,7 @@ mailbox on a [paid plan](https://samva.dev/pricing).
 
 The integrations support Samva SDK 0.73 and 0.74 (`samva@^0.73.0 || ^0.74.0`), so you can
 upgrade the SDK and an integration separately. Examples that install an integration use
-the same SDK range. The other examples use `samva@^0.73.0`.
+the same SDK range. The other examples use `samva@^0.74.0`.
 
 Each example declares the integration version it needs from npm so you can copy it out of this
 repository. Inside the repository, Bun uses the root `overrides` to link the five integrations
@@ -190,7 +190,7 @@ Frameworks and auth:
 Templates:
 
 - [`React Email`](./cookbooks/react-email.md)
-- [`TSX templates`](./cookbooks/tsx-templates.md)
+- [`HTML templates`](./cookbooks/html-templates.md)
 
 Integrations land as individual pull requests. See
 [CONTRIBUTING.md](./CONTRIBUTING.md) to propose or build one.
@@ -247,8 +247,8 @@ Frameworks, auth, and templates:
   form action and raw email endpoint.
 - [`tanstack-start-transactional`](./examples/tanstack-start-transactional) —
   TanStack Start server function and server route.
-- [`tsx-template-samva`](./examples/tsx-template-samva) — a `defineTemplate`
-  email project: check, render, preview, and publish with the Samva CLI.
+- [`html-template-samva`](./examples/html-template-samva) — check, render, and
+  preview a welcome email and a receipt with the Samva CLI.
 
 ## Run a single example
 
@@ -274,7 +274,7 @@ typechecks and tests the workspace. It needs no Samva credentials. See
 ## Related open source
 
 - [SML](https://github.com/SamvaHQ/SML) — the markup, Vite plugin, and editor
-  behind Samva's TSX templates.
+  behind Samva's HTML templates.
 - [DomainKit](https://github.com/AryaLabsHQ/domainkit) — Samva sets up customer
   domains with DomainKit. See
   [how it works](https://domain-kit.dev/customers/samva).

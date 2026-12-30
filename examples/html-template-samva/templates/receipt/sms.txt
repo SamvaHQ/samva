@@ -1,0 +1,1 @@
+Thanks, {{ name }}. Your order total is {{ view.total }}.

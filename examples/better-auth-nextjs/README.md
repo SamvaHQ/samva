@@ -29,8 +29,11 @@ Expect `{"ok":true}`. If Next.js picked a different port, use the URL it printed
 From the repository root, run `bun run test examples/better-auth-nextjs`.
 The test signs up an in-memory user and inspects the outgoing request with
 a simulated transport. It checks that the code is present and the send
-disables tracking and shared mailbox history. The example supplies these
-settings explicitly so they also apply with `@samva/better-auth` 0.20.0.
+disables tracking and shared mailbox history.
+
+Starting in 0.20.1, `@samva/better-auth` disables open and click tracking and
+shared mailbox history for every email it sends. This example's client sets
+the same options explicitly.
 
 ## Try an email callback
 
