@@ -149,6 +149,8 @@ Auth and email:
 
 - [`samva`](./plugins/samva) — OpenAI Codex and Cursor packaging for the
   canonical hosted MCP server and Samva agent skill.
+- [`openclaw`](./plugins/openclaw) — an OpenClaw plugin that announces new mail in one shared
+  mailbox and replies when its owner asks. Install it from source.
 - [Samva in ChatGPT](./plugins/samva/docs/chatgpt.md) — the published ChatGPT
   plugin is a separate listing from the Codex and Cursor package; the guide
   covers connecting one organization and a read-only first check.

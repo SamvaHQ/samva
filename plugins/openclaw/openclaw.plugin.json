@@ -1,0 +1,47 @@
+{
+  "id": "samva",
+  "name": "Samva mailbox",
+  "description": "Announces new mail in one shared Samva mailbox and replies when its owner asks.",
+  "categories": ["other"],
+  "activation": {
+    "onStartup": true
+  },
+  "configContracts": {
+    "secretInputs": {
+      "paths": [{ "path": "apiKey", "expected": "string" }]
+    }
+  },
+  "uiHints": {
+    "organizationId": { "label": "Organization ID", "placeholder": "org_..." },
+    "mailboxId": { "label": "Shared mailbox ID", "placeholder": "mbx_..." },
+    "apiKey": { "label": "Mailbox-scoped API key", "sensitive": true },
+    "sessionKey": { "label": "Session that receives notices", "placeholder": "agent:main:main" },
+    "testOrigin": { "label": "Local test server", "advanced": true }
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "organizationId": {
+        "type": "string",
+        "description": "The organization the key must belong to."
+      },
+      "mailboxId": {
+        "type": "string",
+        "description": "The one shared mailbox this plugin follows."
+      },
+      "apiKey": {
+        "type": "string",
+        "description": "A restricted key that lists only this mailbox, with `read` and optionally `send`."
+      },
+      "sessionKey": {
+        "type": "string",
+        "description": "The OpenClaw session that receives notices. Defaults to agent:main:main."
+      },
+      "testOrigin": {
+        "type": "string",
+        "description": "For local tests: a loopback http:// origin. Works only with the synthetic test key."
+      }
+    }
+  }
+}

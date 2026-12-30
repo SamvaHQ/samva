@@ -25,6 +25,9 @@ CI runs the build, typechecks, tests, lint and formatting separately. It also te
 Eve release. Version PRs check example dependency ranges. Merging a version PR triggers
 publishing. Use `bun run release:check` to include the package audit locally.
 
+`plugins/openclaw` has its own install outside the workspace, and its own CI job. After changing
+it, run `bun install` and `bun run verify` in that directory.
+
 Common tasks (run from the repo root):
 
 ```sh

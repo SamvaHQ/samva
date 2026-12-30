@@ -1,0 +1,64 @@
+{
+  "name": "@samva/openclaw",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenClaw plugin that announces new mail in one shared Samva mailbox and replies when its owner asks.",
+  "homepage": "https://samva.dev/docs/mailboxes",
+  "bugs": {
+    "url": "https://github.com/SamvaHQ/samva/issues"
+  },
+  "license": "MIT",
+  "author": "Arya Labs, Inc.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SamvaHQ/samva.git",
+    "directory": "plugins/openclaw"
+  },
+  "files": [
+    "dist",
+    "openclaw.plugin.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm --no-dts",
+    "prepack": "bun run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "verify": "bun run typecheck && bun run build && bun run test"
+  },
+  "dependencies": {
+    "samva": "0.73.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/ws": "^8.18.2",
+    "openclaw": "2026.12.24",
+    "tsdown": "^0.23.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0",
+    "ws": "^8.23.4"
+  },
+  "peerDependencies": {
+    "openclaw": ">=2026.12.24"
+  },
+  "engines": {
+    "node": ">=24.16.0"
+  },
+  "openclaw": {
+    "extensions": [
+      "./dist/index.mjs"
+    ],
+    "compat": {
+      "pluginApi": ">=2026.12.24"
+    },
+    "build": {
+      "openclawVersion": "2026.12.24",
+      "pluginSdkVersion": "2026.12.24"
+    },
+    "install": {
+      "minHostVersion": ">=2026.12.24"
+    }
+  }
+}
