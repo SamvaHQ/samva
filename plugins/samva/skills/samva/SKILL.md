@@ -2,7 +2,7 @@
 name: samva
 description: >-
   Integrate and operate Samva email and WhatsApp across the Promise and Effect
-  TypeScript SDKs, REST API, CLI, hosted MCP server, dashboard, and TSX
+  TypeScript SDKs, REST API, CLI, hosted MCP server, dashboard, and HTML
   template editor. Use for sending and tracking email and WhatsApp messages,
   domains and senders, inbound receiving, webhooks, templates, WhatsApp's
   24-hour service window and setup links, schedules, campaigns, usage,
@@ -13,7 +13,7 @@ description: >-
   mcp.samva.dev, SAMVA_API_KEY, agent mailbox, Samva WhatsApp, SML, Samva
   Markup Language, and template editor agent.
 metadata:
-  version: 0.6.0
+  version: 0.9.0
 ---
 
 # Samva
@@ -40,7 +40,7 @@ What is the intent?
 ├─ Find an email, receipt or invoice             → mailbox search (`samva mailboxes all-threads --query`, `mailboxes_threads_list` with `q`)
 ├─ Send or answer on WhatsApp                    → WhatsApp reference (`channel: "whatsapp"`)
 ├─ React to mailbox events with code Samva runs  → agent event handlers (`samva/agent`)
-└─ Author or repair a TSX email template      → template authoring reference
+└─ Author or repair an HTML email template    → template authoring reference
 ```
 
 Pick a mailbox when mail is a conversation: an agent or person reads threads and replies in
@@ -66,7 +66,7 @@ Read only the reference needed for the selected surface:
   agent event handlers with `samva/agent`. The SDK, CLI, and MCP references cover the calls.
 - [WhatsApp](references/whatsapp.md): the 24-hour service window, template and free-form sends,
   WhatsApp threads in a mailbox, and setup links for customers' numbers.
-- [Template authoring](references/template-authoring.md): the static TSX profile, the check-render-look loop, and revision-safe editing.
+- [Template authoring](references/template-authoring.md): HTML messages, shared components, sender inputs and revision-safe edits.
 - [Authentication](references/auth.md): API keys, OAuth, and organization scoping.
 - [Executor](references/executor.md): add Samva's MCP or REST surface to an Executor workspace.
 

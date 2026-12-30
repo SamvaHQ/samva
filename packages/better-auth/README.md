@@ -9,7 +9,7 @@ matching release of this package while Samva is 0.x.
 ## Install and configure
 
 ```sh
-bun add @samva/better-auth samva@^0.73.0 better-auth@^1.7.2
+bun add @samva/better-auth samva@^0.74.0 better-auth@^1.7.2
 ```
 
 Keep `SAMVA_API_KEY` on the server. Choose a default sender for the

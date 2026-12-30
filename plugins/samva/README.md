@@ -3,7 +3,7 @@
 Connect a coding agent to Samva's organization-scoped email and WhatsApp tools at
 `https://mcp.samva.dev`. The bundle also includes Samva's canonical agent skill
 for choosing between the hosted MCP server, TypeScript SDKs, REST API, CLI,
-dashboard, and TSX template editor.
+dashboard, and HTML template editor.
 
 This package is the Codex and Cursor distribution. Samva's published ChatGPT
 plugin is a separate listing with its own version and bundled skill snapshot;
@@ -48,7 +48,13 @@ packaging checks.
 
 ## SDK and CLI compatibility
 
-Use `samva@^0.73.0` and `@samva/cli@^0.63.0` with this repository's guidance.
+Use `samva@^0.74.0` and `@samva/cli@^0.64.0` with this repository's guidance.
+The SDK removed `approvalRequests` and the CLI removed `samva approval-requests`.
+People approve or deny connected-app requests in the dashboard, and agents can
+still read the receipt with `approval_requests_get` on the hosted MCP server.
+The CLI accepts HTML or text templates, rejects TSX and `--tsconfig`, and
+writes `schemaVersion` 5 in the output of `samva templates build`.
+
 Samva is the email and WhatsApp API; the mailbox and transactional examples here
 use email explicitly. Shared template and message reads can return channels other
 than email, so inspect the channel before using email content.

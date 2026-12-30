@@ -7,7 +7,7 @@ It also provides a `withSamva()` transformer for the common setup.
 ## Install
 
 ```sh
-bun add better-auth@^1.7.2 samva@^0.73.0 @samva/better-auth
+bun add better-auth@^1.7.2 samva@^0.74.0 @samva/better-auth
 ```
 
 Add `@react-email/render` only when your templates return React Email elements:
@@ -22,8 +22,9 @@ Keep your key on the server. Choose a default sender for its organization
 or namespace before enabling callbacks. The adapter has no `from` field.
 If you see `FromAddressRequiredError`, check the sender in that scope.
 
-Create `samva-auth.ts` next to your auth configuration. Explicit settings
-also protect sign-in links and codes when using `@samva/better-auth` 0.20.0.
+Create `samva-auth.ts` next to your auth configuration. If you supply a client,
+forward `email.tracking` and `mailboxHistory` to keep open and click tracking
+and shared mailbox history off for sign-in emails.
 
 ```ts
 import type { SamvaClient } from "@samva/better-auth";

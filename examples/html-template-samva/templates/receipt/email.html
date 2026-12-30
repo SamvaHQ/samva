@@ -1,0 +1,20 @@
+<title>Your receipt: {{ view.total }}</title>
+<meta name="preheader" content="Thanks for your order, {{ name }}" />
+
+<message-card>
+  <h1 class="font-heading text-foreground text-[24px] leading-[32px] font-bold">
+    Thanks, {{ name }}
+  </h1>
+  <line-item
+    data-each="item in view.items"
+    data-key="item.id"
+    data-bind-name="item.name"
+    data-bind-quantity="item.quantity"
+    data-bind-amount="item.amount"
+  ></line-item>
+  <p data-if="view.empty" class="text-muted-foreground text-[16px] leading-[24px]">
+    Nothing in this order.
+  </p>
+  <p class="text-foreground text-[16px] leading-[24px] font-semibold">Total {{ view.total }}</p>
+  <primary-button data-if="receiptUrl" data-bind-href="receiptUrl">View receipt</primary-button>
+</message-card>

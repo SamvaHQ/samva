@@ -1,0 +1,6 @@
+{
+  "name": "Sam",
+  "currency": "USD",
+  "items": [{ "id": "tea", "name": "Tea", "quantity": 1, "price": 4.5 }],
+  "total": 4.5
+}
