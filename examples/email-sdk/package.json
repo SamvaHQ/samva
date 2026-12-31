@@ -12,7 +12,7 @@
   "dependencies": {
     "@opencoredev/email-sdk": "^3.0.1",
     "@samva/email-sdk": "^0.21.1",
-    "samva": "^0.73.0 || ^0.74.0"
+    "samva": "^0.73.0 || ^0.74.0 || ^0.75.0"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",

@@ -116,9 +116,9 @@ mailbox on a [paid plan](https://samva.dev/pricing).
 - `cookbooks/*.md` — documentation-first, copy-pasteable recipes.
 - `plugins/*` — coding-agent plugins and public documentation.
 
-The integrations support Samva SDK 0.73 and 0.74 (`samva@^0.73.0 || ^0.74.0`), so you can
-upgrade the SDK and an integration separately. Examples that install an integration use
-the same SDK range. The other examples use `samva@^0.74.0`.
+The integrations support Samva SDK 0.73, 0.74 and 0.75 (`samva@^0.73.0 || ^0.74.0 || ^0.75.0`),
+so you can upgrade the SDK and an integration separately. Examples that install an integration
+use the same SDK range. The other examples use `samva@^0.74.0`.
 
 Each example declares the integration version it needs from npm so you can copy it out of this
 repository. Inside the repository, Bun uses the root `overrides` to link the five integrations

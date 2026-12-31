@@ -40,7 +40,7 @@
         "next": "^16.4.5",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "devDependencies": {
         "@types/node": "^26.6.6",
@@ -89,7 +89,7 @@
       "dependencies": {
         "@opencoredev/email-sdk": "^3.0.1",
         "@samva/email-sdk": "^0.21.1",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "devDependencies": {
         "@types/bun": "^1.4.4",
@@ -152,7 +152,7 @@
         "@ai-sdk/anthropic": "^4.0.102",
         "@samva/ai-sdk": "^0.6.1",
         "ai": "^7.0.170",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "devDependencies": {
         "@types/bun": "^1.4.4",
@@ -171,10 +171,10 @@
         "next": "^16.4.5",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "devDependencies": {
-        "@samva/webhooks": "^0.73.0 || ^0.74.0",
+        "@samva/webhooks": "^0.73.0 || ^0.74.0 || ^0.75.0",
         "@types/node": "^26.6.6",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -222,10 +222,10 @@
         "ai": "^7.1.18",
         "chat": "4.49.0",
         "eve": "^1.24.0",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "devDependencies": {
-        "@samva/webhooks": "^0.73.0 || ^0.74.0",
+        "@samva/webhooks": "^0.73.0 || ^0.74.0 || ^0.75.0",
         "@types/bun": "^1.4.4",
         "@types/node": "^26.6.6",
         "typescript": "^7.0.2",
@@ -375,11 +375,11 @@
       },
       "devDependencies": {
         "ai": "^7.0.170",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "peerDependencies": {
         "ai": "^7.0.170",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
     },
     "packages/better-auth": {
@@ -388,12 +388,12 @@
       "devDependencies": {
         "@react-email/render": "^2.2.0",
         "better-auth": "^1.7.17",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "peerDependencies": {
         "@react-email/render": "^2.0.0",
         "better-auth": "^1.7.2",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "optionalPeers": [
         "@react-email/render",
@@ -404,16 +404,16 @@
       "version": "0.6.1",
       "dependencies": {
         "@chat-adapter/shared": "^4.42.0",
-        "@samva/webhooks": "^0.73.0 || ^0.74.0",
+        "@samva/webhooks": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "devDependencies": {
         "@chat-adapter/state-memory": "4.49.0",
         "chat": "4.49.0",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "peerDependencies": {
         "chat": "^4.42.0",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
     },
     "packages/email-sdk": {
@@ -421,11 +421,11 @@
       "version": "0.21.1",
       "devDependencies": {
         "@opencoredev/email-sdk": "^3.0.1",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
       "peerDependencies": {
         "@opencoredev/email-sdk": "^3.0.1",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
     },
     "packages/eve": {
@@ -438,18 +438,18 @@
       },
       "devDependencies": {
         "@chat-adapter/state-memory": "4.49.0",
-        "@samva/webhooks": "^0.73.0 || ^0.74.0",
+        "@samva/webhooks": "^0.73.0 || ^0.74.0 || ^0.75.0",
         "ai": "^7.0.170",
         "chat": "4.49.0",
         "eve": "1.0.0-rc.10",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
         "typescript": "^7.0.2",
       },
       "peerDependencies": {
         "ai": "^7.0.170",
         "chat": "^4.42.0",
         "eve": "1.0.0-rc.10 || ^1.0.0",
-        "samva": "^0.73.0 || ^0.74.0",
+        "samva": "^0.73.0 || ^0.74.0 || ^0.75.0",
       },
     },
   },
@@ -1051,7 +1051,7 @@
 
     "@samva/vite": ["@samva/vite@0.27.0", "", { "dependencies": { "@samva/markup": "^0.27.0" }, "peerDependencies": { "vite": "^8.2.2" }, "bin": { "sml": "dist/sml.js" } }, "sha512-YiJ7P40Bib67dJW2H+E9TQuVusBue8LLVixVFuVPJ2s0bvWNjknNDZqXCze/NXb3LHtEYS2UhBGMvwOGNWD3TQ=="],
 
-    "@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+    "@samva/webhooks": ["@samva/webhooks@0.75.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-yHmAhH2gVMCM4NigW6kXPXVJkqEFNFsi751imWiIyuVBXUmNv+Shi6gKmPKxDdH+FpOpMVJckAUMTTLd5aRv5A=="],
 
     "@selderee/plugin-htmlparser2": ["@selderee/plugin-htmlparser2@0.12.0", "", { "dependencies": { "domelementtype": "~2.3.0", "domhandler": "~5.0.3" }, "peerDependencies": { "selderee": "~0.12.0" } }, "sha512-oELmoyA6ML9jDRMV3kgcMQFKxUfBU0yFVn6yTctVaLT5ygXnxH52I3TZEgV9EhXJC68/uFvE5Daj1/25c0Xa/A=="],
 
@@ -2093,7 +2093,7 @@
 
     "safer-buffer": ["safer-buffer@2.1.2", "", {}, "sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg=="],
 
-    "samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
+    "samva": ["samva@0.75.0", "", { "dependencies": { "@samva/webhooks": "0.75.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-rjaSwjvByjM50N+IQmwhNNDhuLJLgUhnX8ix16TEIySS40D7Lsx+ri81JqKowV0UHOFT0Y+ydcECpTH/jOMU8w=="],
 
     "satteri": ["satteri@0.10.5", "", { "dependencies": { "@types/estree-jsx": "^1.0.5", "@types/hast": "^3.0.5", "@types/mdast": "^4.0.4", "@types/unist": "^3.0.3" }, "optionalDependencies": { "@bruits/satteri-darwin-arm64": "0.10.5", "@bruits/satteri-darwin-x64": "0.10.5", "@bruits/satteri-linux-arm64-gnu": "0.10.5", "@bruits/satteri-linux-arm64-musl": "0.10.5", "@bruits/satteri-linux-x64-gnu": "0.10.5", "@bruits/satteri-linux-x64-musl": "0.10.5", "@bruits/satteri-wasm32-wasi": "0.10.5", "@bruits/satteri-win32-arm64-msvc": "0.10.5", "@bruits/satteri-win32-x64-msvc": "0.10.5" } }, "sha512-Ao1LKpAEa9Wdg0otgbVKViZHEq9ebdXe4DMrp3s9vQAU0HNIuHnFEuMuOcm0ZIXyV0Yzxj91NvhLpvXZJO/5ZQ=="],
 
@@ -2485,6 +2485,8 @@
 
     "anymatch/picomatch": ["picomatch@2.3.2", "", {}, "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="],
 
+    "astro-email-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
+
     "astro/es-module-lexer": ["es-module-lexer@3.0.4", "", {}, "sha512-BldNY5mwkVu+cQ5Ymn3e6hB9Sx8XHx4ZevWbiUyZbfKxJxYO27Hf0wfzkxIaD5CAJMaGl3YspKELj0ff/7nCMA=="],
 
     "astro/rolldown": ["rolldown@1.2.15", "", { "dependencies": { "@oxc-project/types": "=0.155.0", "@rolldown/pluginutils": "^1.0.0" }, "optionalDependencies": { "@rolldown/binding-android-arm-eabi": "1.2.15", "@rolldown/binding-android-arm64": "1.2.15", "@rolldown/binding-darwin-arm64": "1.2.15", "@rolldown/binding-darwin-x64": "1.2.15", "@rolldown/binding-freebsd-x64": "1.2.15", "@rolldown/binding-linux-arm-gnueabihf": "1.2.15", "@rolldown/binding-linux-arm64-gnu": "1.2.15", "@rolldown/binding-linux-arm64-musl": "1.2.15", "@rolldown/binding-linux-ppc64-gnu": "1.2.15", "@rolldown/binding-linux-s390x-gnu": "1.2.15", "@rolldown/binding-linux-x64-gnu": "1.2.15", "@rolldown/binding-linux-x64-musl": "1.2.15", "@rolldown/binding-openharmony-arm64": "1.2.15", "@rolldown/binding-win32-arm64-msvc": "1.2.15", "@rolldown/binding-win32-x64-msvc": "1.2.15" }, "bin": { "rolldown": "./bin/cli.mjs" } }, "sha512-6odND+fel5zVw3I4Yc2e69gvguDnX0CAAGiNDZSq4ik5WUcaLrkD2GLuog0XcODbor31hZ5ayEMgVDno+KPV5g=="],
@@ -2503,11 +2505,15 @@
 
     "caniemail/css-what": ["css-what@6.2.2", "", {}, "sha512-u/O3vwbptzhMs3L1fQE82ZSLHQQfto5gyZzwteVIEyeaY5Fc7R4dapF/BvRoSYFeqfBk4m0V1Vafq5Pjv25wvA=="],
 
+    "clerk-webhook-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
+
     "cliui/string-width": ["string-width@7.2.0", "", { "dependencies": { "emoji-regex": "^10.3.0", "get-east-asian-width": "^1.0.0", "strip-ansi": "^7.1.0" } }, "sha512-tsaTIkKW9b4N+AEj+SVA+WhJzV7/zMhcSu78mLKWSk7cXMOSHsBKFWUs0fWwq8QyK3MgJBQRX6Gbi4kYbdvGkQ=="],
 
     "conf/dot-prop": ["dot-prop@10.2.0", "", { "dependencies": { "type-fest": "^5.0.0" } }, "sha512-BTJ9aZYL3vCfZlZOBLy9v8TUqWGQ0pzFnygKwFZt5udj6viBoFIBviKPUoZLDCPn1FoXffv6McQFDenrm5Krfw=="],
 
     "csso/css-tree": ["css-tree@2.2.1", "", { "dependencies": { "mdn-data": "2.0.28", "source-map-js": "^1.0.1" } }, "sha512-OA0mILzGc1kCOCSJerOeqDxDQ4HOh+G8NbOJFOTgOCzpw7fCBubk0fEyxp8AgOL/jvLgYA/uV0cMbe43ElF1JA=="],
+
+    "effect-sdk-example/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
 
     "engine.io/@types/ws": ["@types/ws@8.18.1", "", { "dependencies": { "@types/node": "*" } }, "sha512-ThVF6DCVhA8kUGy+aazFQ4kXQ7E1Ty7A3ypFOe0IcJV8O/M511G99AW24irKrW56Wt44yG9+ij8FaqoBGkuBXg=="],
 
@@ -2523,13 +2529,27 @@
 
     "express/cookie": ["cookie@0.7.2", "", {}, "sha512-yki5XnKuf750l50uGTllt6kKILY4nQ1eNIQatoXEByZ5dWgnKqbnqmTrBE5B4N7lrMJKQ2ytWMiTO2o0v6Ew/w=="],
 
+    "hono-cloudflare-workers-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
+
     "htmlparser2/entities": ["entities@7.0.1", "", {}, "sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA=="],
+
+    "inbound-email-replies-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
 
     "langsmith/p-queue": ["p-queue@6.6.2", "", { "dependencies": { "eventemitter3": "^4.0.4", "p-timeout": "^3.2.0" } }, "sha512-RwFpb72c/BhQLEXIZ5K2e+AhgNVmIejGlTgiB9MzZ0e93GRvqZ7uSi0dvRF7/XIXDeNkra2fNHBxTyPDGySpjQ=="],
 
     "magicast/@babel/parser": ["@babel/parser@7.29.8", "", { "dependencies": { "@babel/types": "^7.29.8" }, "bin": "./bin/babel-parser.js" }, "sha512-E8lTAYNB1KW+FH+VGJuZM1ioAx2E6oVlvQFRrf5P8ZZmsiJXYAD9vTFV7yyEURNzgh1dFqMZuO6tUwcARbqFCA=="],
 
+    "mailbox-agent-claude-agent-sdk-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
+
+    "mailbox-agent-claude-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
+
     "mailbox-agent-eve-samva/eve": ["eve@1.24.0", "", { "dependencies": { "@opentelemetry/api": "^1.3.0", "nitro": "3.0.261103-rc", "rolldown": "1.5.1", "zod": "^4.6.7" }, "peerDependencies": { "@linqapp/sdk": "^0.47.1", "@nuxt/kit": "^4.0.0", "@nuxt/schema": "^4.0.0", "@workflow/world-postgres": ">=5.5.0 <5.10.0", "ai": "^7.1.4", "braintrust": "^3.0.0", "chat": "^4.42.0", "dd-trace": "^6.20.1", "just-bash": "^3.6.0", "next": "^16.0.0", "react": "^19.0.0", "solid-js": "^2.0.0", "svelte": "^5.0.0", "vite": "^8.3.3", "vue": "^3.5.0" }, "optionalPeers": ["@linqapp/sdk", "@nuxt/kit", "@nuxt/schema", "@workflow/world-postgres", "braintrust", "chat", "dd-trace", "just-bash", "next", "react", "solid-js", "svelte", "vite", "vue"], "bin": { "eve": "./bin/eve.js" } }, "sha512-cedIHKdcQFEE24Hw/NfWHZkcaOvp+Yp3XBnzAIotjHeCHzcMMxaKXaO8DhweavySUvG727Q+db0m18fLvYeOzg=="],
+
+    "mailbox-agent-langgraph-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
+
+    "mailbox-agent-openai-agents-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
+
+    "mailbox-agent-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
 
     "mdast-util-find-and-replace/unist-util-visit-parents": ["unist-util-visit-parents@6.1.0", "", { "dependencies": { "@types/unist": "^3.0.0", "unist-util-is": "^6.0.0" } }, "sha512-vKXxz6O38sKDj1mtx/k2cWvkkFBuYGx6uGrlzBkVeWCRF/F8sdI0j3Wbkz/5rVNRRuVc8UrgRdbCxNhmYXgP3w=="],
 
@@ -2571,15 +2591,21 @@
 
     "miniflare/undici": ["undici@7.30.1", "", {}, "sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg=="],
 
+    "nextjs-transactional-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
+
     "nypm/tinyexec": ["tinyexec@1.3.0", "", {}, "sha512-QKAl9m8gWWGHV8jZcPeym6j+XULi6tOf1mT83WYJ4Lk2ytW/uwAWkrP0uFsdoYMdueVJ0qs26wZ+23xeB4ibNQ=="],
 
     "onboarding-agent-samva/effect": ["effect@4.1.4", "", {}, "sha512-Tgrv/9FN+TZYyOn8XSli+fVqAfwDrDAkiX5Uu9vztINb675VTQdhD0gWI5Kzvhlh9QqzjZvw72iugqw5pwoghQ=="],
+
+    "onboarding-agent-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
 
     "parse-entities/@types/unist": ["@types/unist@2.0.11", "", {}, "sha512-CmBKiL6NNo/OqgmMn95Fk9Whlp2mtvIv+KNpQKN2F4SjvrEesubTRWGYSg+BnWZOnlCaSTU1sMpsBOzgbYhnsA=="],
 
     "parse5/entities": ["entities@9.0.0", "", {}, "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg=="],
 
     "prompts/kleur": ["kleur@3.0.3", "", {}, "sha512-eTIzlVOSUR+JxdDFepEYcBMtZ9Qqdef+rnzWdRZuMbOywu5tO2w2N7rqjoANZ5k9vywhL6Br1VRjUIgTQx4E8w=="],
+
+    "react-email-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
 
     "react-email/@babel/parser": ["@babel/parser@7.29.2", "", { "dependencies": { "@babel/types": "^7.29.0" }, "bin": "./bin/babel-parser.js" }, "sha512-4GgRzy/+fsBa72/RZVJmGKPmZu9Byn8o4MoLpmNe1m8ZfYnz5emHLQz3U4gLud6Zwl0RZIcgiLD7Uq7ySFuDLA=="],
 
@@ -2591,11 +2617,15 @@
 
     "svelte/magic-string": ["magic-string@0.30.21", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.5" } }, "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ=="],
 
+    "sveltekit-transactional-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
+
     "sveltekit-transactional-samva/svelte-check": ["svelte-check@4.7.8", "", { "dependencies": { "@jridgewell/trace-mapping": "^0.3.25", "@sveltejs/load-config": "^0.2.3", "chokidar": "^4.0.1", "fdir": "^6.2.0", "picocolors": "^1.0.0", "sade": "^1.7.4" }, "peerDependencies": { "svelte": "^4.0.0 || ^5.0.0-next.0", "typescript": "^5.0.0 || ^6.0.0" }, "bin": { "svelte-check": "bin/svelte-check" } }, "sha512-laZ49GFHZ3b0z2PWinJWL0syehc/PTR8aHaUaTiBkWJ+4Y38nhxjmXsSz7CbGa3VdKopViVbrBH3bGNqIAI0bQ=="],
 
     "sveltekit-transactional-samva/typescript": ["typescript@6.0.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="],
 
     "svgo/commander": ["commander@11.1.0", "", {}, "sha512-yPVavfyCcRhmorC7rWlkHn15b4wDVgVmBA7kV4QVBsF7kv/9TKJAbAXVTxvTnwP8HHKjRCJDClKbciiYS7p0DQ=="],
+
+    "tanstack-start-transactional-samva/samva": ["samva@0.74.0", "", { "dependencies": { "@samva/webhooks": "0.74.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-wkt5wM/TMal1Ds0fIe6CVAuAlTGYTIaD+B75mhRoc7cyty2BnwpQGK37801rxAblbo/qYcUlpUlIF112SiwCUQ=="],
 
     "tinyglobby/picomatch": ["picomatch@4.0.5", "", {}, "sha512-RvwwcruNjI1ncT5xRakeyS9Lf8lcItv34KD+aif+VH9kduAyfYBipGh12274xtenIPZ119/R9BdTBa8gAwSh0A=="],
 
@@ -2683,6 +2713,8 @@
 
     "accepts/mime-types/mime-db": ["mime-db@1.52.0", "", {}, "sha512-sPU4uV7dYlvtWJxwwxHD0PuihVNiE7TyAbQ5SWxDCB9mUYvOgroQOwYQQOKPJ8CIbE+1ETVlOoK1UC2nU3gYvg=="],
 
+    "astro-email-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
     "astro/rolldown/@oxc-project/types": ["@oxc-project/types@0.155.0", "", {}, "sha512-SeE8JPwW1xs1tHeNycjUtUBdhorRa8o4jlvjwk49R7/Z291i+4DQa7JJIgOm/TaYQZx+QrPQbVJ/9c8dMIZN8Q=="],
 
     "astro/rolldown/@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.2.15", "", { "os": "android", "cpu": "arm" }, "sha512-aLcgK9gIJ3YRvrrtfSBbRa27F5WrpiTaPulnFpsHPxpUHgFlSgnU4854MHwoRGEBhfRJDWCS2WQ7lIjskE9Olw=="],
@@ -2715,21 +2747,49 @@
 
     "astro/rolldown/@rolldown/binding-win32-x64-msvc": ["@rolldown/binding-win32-x64-msvc@1.2.15", "", { "os": "win32", "cpu": "x64" }, "sha512-HFZd2QNQYn1JbIi+Hpd7H+r/lkWxcfIu28nirZ6eCn2LafuvmExMlb/P96Sfx5tf7pPArw39IdhmCF8vmV+NhQ=="],
 
+    "clerk-webhook-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
     "conf/dot-prop/type-fest": ["type-fest@5.8.0", "", { "dependencies": { "tagged-tag": "^1.0.0" } }, "sha512-YGYEVz3Fm5iy/AybuA0oyNFq7H4CgQNfRp/qfe8nurE1kuCeNm3/vfm9X4Mtl+qLyaKJUh5xrFZwogr41SMjYA=="],
 
     "csso/css-tree/mdn-data": ["mdn-data@2.0.28", "", {}, "sha512-aylIc7Z9y4yzHYAJNuESG3hfhC+0Ibp/MAMiaOZgNv4pmEdFyfZhhhny4MNiAfWdBQ1RQ2mfDWmM1x8SvGyp8g=="],
 
+    "effect-sdk-example/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
     "express/accepts/negotiator": ["negotiator@1.1.0", "", { "dependencies": { "content-type": "^2.1.0" } }, "sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg=="],
+
+    "hono-cloudflare-workers-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
+    "inbound-email-replies-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
 
     "langsmith/p-queue/eventemitter3": ["eventemitter3@4.0.7", "", {}, "sha512-8guHBZCwKnFhYdHr2ysuRWErTwhoN2X8XELRlrRwpmfeY2jjuUN4taQMsULKUVo1K4DvZl+0pgfyoysHxvmvEw=="],
 
     "langsmith/p-queue/p-timeout": ["p-timeout@3.2.0", "", { "dependencies": { "p-finally": "^1.0.0" } }, "sha512-rhIwUycgwwKcP9yTOOFK/AKsAopjjCakVqLHePO3CC6Mir1Z99xT+R63jZxAT5lFZLa2inS5h+ZS2GvR99/FBg=="],
 
+    "mailbox-agent-claude-agent-sdk-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
+    "mailbox-agent-claude-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
     "mailbox-agent-eve-samva/eve/rolldown": ["rolldown@1.5.1", "", { "dependencies": { "@oxc-project/types": "=0.163.0", "@rolldown/pluginutils": "^1.0.0" }, "optionalDependencies": { "@rolldown/binding-android-arm-eabi": "1.5.1", "@rolldown/binding-android-arm64": "1.5.1", "@rolldown/binding-darwin-arm64": "1.5.1", "@rolldown/binding-darwin-x64": "1.5.1", "@rolldown/binding-freebsd-x64": "1.5.1", "@rolldown/binding-linux-arm-gnueabihf": "1.5.1", "@rolldown/binding-linux-arm64-gnu": "1.5.1", "@rolldown/binding-linux-arm64-musl": "1.5.1", "@rolldown/binding-linux-ppc64-gnu": "1.5.1", "@rolldown/binding-linux-s390x-gnu": "1.5.1", "@rolldown/binding-linux-x64-gnu": "1.5.1", "@rolldown/binding-linux-x64-musl": "1.5.1", "@rolldown/binding-openharmony-arm64": "1.5.1", "@rolldown/binding-wasm32-wasi": "1.5.1", "@rolldown/binding-win32-arm64-msvc": "1.5.1", "@rolldown/binding-win32-x64-msvc": "1.5.1" }, "bin": { "rolldown": "./bin/cli.mjs" } }, "sha512-KWyt0TfYKmhdnGQk1+fXT2KWrH6bwdBL3hbUk4or2hA5NO3pVaKSY4905CwzntZi1pXIp9tcKNazviqlm0JAwQ=="],
+
+    "mailbox-agent-langgraph-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
+    "mailbox-agent-openai-agents-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
+    "mailbox-agent-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
+    "nextjs-transactional-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
+    "onboarding-agent-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
+    "react-email-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
 
     "svelte/magic-string/@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.5.5", "", {}, "sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og=="],
 
+    "sveltekit-transactional-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
+
     "sveltekit-transactional-samva/svelte-check/chokidar": ["chokidar@4.0.3", "", { "dependencies": { "readdirp": "^4.0.1" } }, "sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA=="],
+
+    "tanstack-start-transactional-samva/samva/@samva/webhooks": ["@samva/webhooks@0.74.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-3v2DVnBnn9ZVHIMC7xiqAD3xR82LZ9Zj7Rj/vyZj7PC09ZpmlROedilH4Zbkwc0Ee4481GTMRaJvNmbot++gzg=="],
 
     "unstorage/h3/cookie-es": ["cookie-es@1.2.3", "", {}, "sha512-lXVyvUvrNXblMqzIRrxHb57UUVmqsSWlxqt3XIjCkUP0wDAf6uicO6KMbEgYrMNtEvWgWHwe42CKxPu9MYAnWw=="],
 
