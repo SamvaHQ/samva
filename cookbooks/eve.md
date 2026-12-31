@@ -1,7 +1,7 @@
 # Give an Eve agent an email inbox with Samva
 
-Give an [Eve](https://eve.dev) agent a shared mailbox on your hosted mail domain or a
-verified domain. On a [paid plan](https://samva.dev/pricing), an administrator can
+Give an [Eve](https://eve.dev) agent a shared mailbox using your included Samva address
+or an address on a verified domain. On a [paid plan](https://samva.dev/pricing), an administrator can
 [connect a WhatsApp Business number you control](https://samva.dev/docs/channels/whatsapp/answer-in-a-mailbox).
 The mailbox
 delivers each received message to the agent as a signed webhook, and the agent replies through the

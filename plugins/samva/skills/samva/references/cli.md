@@ -343,12 +343,13 @@ requires an explicit folder filter.
 `--label`, `--unread`, and `--starred`.
 
 ```bash
-# The address is a full address on the hosted domain `samva org current` prints
-# (`organization.hostedMailDomain` in `whoami`); acme.samva.email is an example.
-samva mailboxes create --address support@acme.samva.email --name Support
-samva mailboxes get mbx_...
+# Use the exact address marked available in data.organization.hostedAddresses.
+samva org current --json
+samva mailboxes create --address acme@samva.email --name Support
+samva mailboxes get mbx_...  # Wait for sendingStatus "ready" before sending.
 samva mailboxes update mbx_... --data '{"name":"Support","metadata":{"team":"support"}}'
-samva mailboxes endpoints add mbx_... --address billing@acme.samva.email
+# Add another address on your verified domain with receiving enabled.
+samva mailboxes endpoints add mbx_... --address billing@example.com
 samva mailboxes endpoints update mbx_... mbxep_... --display-name "Billing" --default
 samva mailboxes endpoints remove mbx_... mbxep_... --yes
 samva mailboxes pause mbx_...
@@ -503,8 +504,8 @@ subcommand, such as a bare `samva` or a group like `samva email`, prints its hel
 samva email doctor --json
 ```
 
-`email doctor` reports the resolved profile, API URL, auth source, organization access, whether the
-hosted mail domain can send, sending domains, senders, and domain-verification readback. It is
+`email doctor` reports the resolved profile, API URL, auth source, organization access, whether a
+Samva address can send, sending domains, senders, and domain-verification readback. It is
 read-only. It does not inspect receiving configuration, send an email, mutate configuration, verify
 DNS, replay fixtures, or verify provider readiness. Use `samva email receiving status <domain-id>`
 for a domain's receiving prerequisites in order, including a live MX lookup. `samva email receiving

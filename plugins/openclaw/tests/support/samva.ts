@@ -100,8 +100,7 @@ export class SyntheticSamva {
       id: ORGANIZATION_ID,
       slug: "synthetic",
       name: "Synthetic",
-      hostedMailDomain: "example.com",
-      hostedMailDomainSendable: true,
+      hostedAddresses: [{ address: "synthetic@samva.email", available: false, sendable: true }],
     },
     credential: {
       type: "apiKey",

@@ -29,7 +29,7 @@
     "verify": "bun run typecheck && bun run build && bun run test"
   },
   "dependencies": {
-    "samva": "0.74.0"
+    "samva": "0.75.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

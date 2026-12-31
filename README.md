@@ -3,7 +3,7 @@
 Packages, examples, cookbooks, and agent plugins for building on
 [Samva](https://samva.dev), email and WhatsApp for AI agents.
 
-Give an agent a mailbox on your organization's hosted mail domain. On a paid plan,
+Give an agent a mailbox using your organization's included Samva address. On a paid plan,
 you can also [connect a WhatsApp number your organization controls](https://samva.dev/docs/channels/whatsapp/accounts-and-numbers).
 Read mail through the API, CLI or hosted MCP server. Follow replies through signed webhooks
 or the event stream, and hold agent sends for a person's review.
@@ -118,7 +118,7 @@ mailbox on a [paid plan](https://samva.dev/pricing).
 
 The integrations support Samva SDK 0.73, 0.74 and 0.75 (`samva@^0.73.0 || ^0.74.0 || ^0.75.0`),
 so you can upgrade the SDK and an integration separately. Examples that install an integration
-use the same SDK range. The other examples use `samva@^0.74.0`.
+use the same SDK range. The other examples use `samva@^0.75.0`.
 
 Each example declares the integration version it needs from npm so you can copy it out of this
 repository. Inside the repository, Bun uses the root `overrides` to link the five integrations

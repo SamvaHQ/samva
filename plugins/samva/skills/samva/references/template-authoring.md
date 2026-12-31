@@ -160,7 +160,8 @@ Recheck the input contract after saving it.
 
 Render the chosen publication with representative input. Use `samva templates types`
 for published sender types. A send names either `templateSlug` or `templateId` and passes
-`templateData`. Pass a verified `from` when the template or account lacks a sender default.
+`templateData`. When the template or account lacks a sender default, pass a ready Samva
+address or a verified sender as `from`.
 Check account and namespace. A shared template using the default brand can look different
 in another namespace. A browser screenshot proves the preview you saw. Identify real
 client captures separately. A live send requires its own authorization.

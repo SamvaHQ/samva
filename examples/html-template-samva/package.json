@@ -10,9 +10,9 @@
     "build": "samva templates build --out dist/templates.json"
   },
   "devDependencies": {
-    "@samva/cli": "^0.64.0",
-    "@samva/markup": "^0.27.0",
-    "@samva/vite": "^0.27.0",
+    "@samva/cli": "^0.65.0",
+    "@samva/markup": "^0.28.0",
+    "@samva/vite": "^0.28.0",
     "vite": "^8.3.5"
   }
 }

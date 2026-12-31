@@ -48,7 +48,7 @@ packaging checks.
 
 ## SDK and CLI compatibility
 
-Use `samva@^0.74.0` and `@samva/cli@^0.64.0` with this repository's guidance.
+Use `samva@^0.75.0` and `@samva/cli@^0.65.0` with this repository's guidance.
 The SDK removed `approvalRequests` and the CLI removed `samva approval-requests`.
 People approve or deny connected-app requests in the dashboard, and agents can
 still read the receipt with `approval_requests_get` on the hosted MCP server.

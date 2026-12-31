@@ -13,7 +13,7 @@ description: >-
   mcp.samva.dev, SAMVA_API_KEY, agent mailbox, Samva WhatsApp, SML, Samva
   Markup Language, and template editor agent.
 metadata:
-  version: 0.9.0
+  version: 0.13.0
 ---
 
 # Samva
@@ -62,7 +62,8 @@ Read only the reference needed for the selected surface:
 - [SDK and REST](references/sdk.md): Promise SDK, Effect SDK, and direct HTTP.
 - [CLI](references/cli.md): installation, authentication, and shipped command families.
 - [Hosted MCP](references/mcp.md): endpoint, public tool families, resources, and safe retries.
-- [Mailboxes](references/mailbox-events.md): approval sends, Spam, the event stream, and
+- [Mailboxes](references/mailbox-events.md): reply and decision follow-ups, approval sends, Spam,
+  the event stream, and
   agent event handlers with `samva/agent`. The SDK, CLI, and MCP references cover the calls.
 - [WhatsApp](references/whatsapp.md): the 24-hour service window, template and free-form sends,
   WhatsApp threads in a mailbox, and setup links for customers' numbers.

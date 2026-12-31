@@ -10,7 +10,7 @@ Use Bun and Node.js 24 or newer. In an empty directory, save
 `{"private":true,"type":"module"}` as `package.json`, then run the following.
 
 ```sh
-bun add --dev @samva/cli@^0.64.0 @samva/markup@^0.27.0 @samva/vite@^0.27.0 vite@^8.3.5
+bun add --dev @samva/cli@^0.65.0 @samva/markup@^0.28.0 @samva/vite@^0.28.0 vite@^8.3.5
 mkdir -p templates/welcome/examples
 ```
 
@@ -148,8 +148,8 @@ In your sending application, install the SDK and CLI. The last command reads
 the signed-in organization's published catalog and generates a typed helper.
 
 ```sh
-bun add samva@^0.74.0
-bun add --dev @samva/cli@^0.64.0
+bun add samva@^0.75.0
+bun add --dev @samva/cli@^0.65.0
 mkdir -p src
 bun run samva templates types --by slug --out src/samva-templates.ts
 ```

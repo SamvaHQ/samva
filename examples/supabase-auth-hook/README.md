@@ -27,8 +27,8 @@ is lost or the second send fails. No code or link is used as a retry key.
    switching. Notification actions and bare `email` OTP requests are unsupported here.
 2. Copy `supabase/functions/.env.example` to `supabase/functions/.env` for local testing.
    Keep this file private. Set `SAMVA_API_KEY` and `SAMVA_FROM` on the function. Pick a
-   [ready sender](https://samva.dev/docs/channels/email/send-an-email) such as an address
-   on your organization's hosted mail domain. Verify the key can use that sender.
+   [ready sender](https://samva.dev/docs/channels/email/send-an-email) such as your
+   organization's included Samva address. Verify the key can use that sender.
 3. Give Supabase Auth and this function the same `SEND_EMAIL_HOOK_SECRET`.
    The local [configuration](./supabase/config.toml) resolves the variable for Auth from the
    Supabase CLI environment. Set it there too. Keep the API key out of Auth and the browser.

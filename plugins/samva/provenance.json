@@ -1,19 +1,19 @@
 {
   "source": {
     "repository": "https://github.com/AryaLabsHQ/samva",
-    "commit": "7dbc03386a4c4689181ac337cf8319edcc44f353",
+    "commit": "11d465436668099ef8d0763d0b8a14056170db3a",
     "path": "apps/web/content/agent-skills/samva"
   },
   "skill": {
     "name": "samva",
-    "version": "0.9.0",
+    "version": "0.13.0",
     "archive": {
       "url": "https://samva.dev/.well-known/agent-skills/samva.tar.gz",
-      "digest": "sha256:828cc296e578ad5055ea961485e94ba2b50aef0cca6ca9179ccca7d5ce25b7d2"
+      "digest": "sha256:b90d1809d0b79ae3ed502158d6e34fbe6118f6890b04e10e1565ffc69c2f6b25"
     },
     "bundle": {
       "algorithm": "sha256-file-list-v1",
-      "digest": "sha256:0d9a2602a01305e4099571d869a8dd7b838fc4c85e4d9b5135de36daf6868476"
+      "digest": "sha256:442f03b04c28ea1a89c1228705cdabb3bcb25e1948c0fec431e77b77408b7c1a"
     }
   }
 }

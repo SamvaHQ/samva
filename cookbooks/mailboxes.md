@@ -21,7 +21,7 @@ The tests use fakes, so the whole flow runs without an account. Full reference:
 bun add samva
 ```
 
-These examples use `samva@^0.74.0`. Agent module helpers are part of the SDK at `samva/agent`
+These examples use `samva@^0.75.0`. Agent module helpers are part of the SDK at `samva/agent`
 and `samva/agent/test`, which need `effect` at runtime. To add an agent module to an existing
 project, install it too (`samva agents init` adds it for a new one):
 
@@ -34,7 +34,9 @@ bun add samva effect
 For this SDK example, `SAMVA_USER_TOKEN` is an OAuth access token supplied by your
 application. `samva login` signs the CLI in locally. It does not set that variable. Use a
 server-side token for the person and set `SAMVA_ORG_SLUG` to their intended organization.
-If you already have a mailbox, use its ID instead of creating another one.
+If you already have a mailbox, use its ID instead of creating another one. For a new mailbox,
+use the exact available address from Samva or an address on a verified domain with receiving
+enabled. The organization slug does not determine the address.
 
 Setup uses a person's OAuth session to create the mailbox, issue a restricted key, and set its
 policy. An organization-wide API key (full access, no namespace, owned by a current organization
@@ -50,11 +52,13 @@ const samva = createClient({
   orgSlug: process.env.SAMVA_ORG_SLUG!,
 });
 
-// The hosted mail domain can differ from the organization slug, so read it.
 const { organization } = await samva.whoami.get();
 if (organization.slug !== process.env.SAMVA_ORG_SLUG) throw new Error("Check your organization");
+const hosted = organization.hostedAddresses.find((entry) => entry.available);
+if (!hosted) throw new Error("Use an existing mailbox or verify your own domain.");
+
 const mailbox = await samva.mailboxes.create({
-  endpoint: { channel: "email", address: `support@${organization.hostedMailDomain}` },
+  endpoint: { channel: "email", address: hosted.address },
   name: "Support",
 });
 

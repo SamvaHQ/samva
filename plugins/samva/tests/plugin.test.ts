@@ -132,7 +132,7 @@ describe("Samva agent plugin contract", () => {
     const path = resolve(root, "plugins/samva/skills/samva/SKILL.md");
     await writeFile(
       path,
-      (await readFile(path, "utf8")).replace("version: 0.9.0", "version: 0.4.0"),
+      (await readFile(path, "utf8")).replace("version: 0.13.0", "version: 0.4.0"),
     );
     await editJson(root, "plugins/samva/provenance.json", (value) => {
       value.skill.version = "0.4.0";

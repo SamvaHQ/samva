@@ -7,7 +7,7 @@ It also provides a `withSamva()` transformer for the common setup.
 ## Install
 
 ```sh
-bun add better-auth@^1.7.2 samva@^0.74.0 @samva/better-auth
+bun add better-auth@^1.7.2 samva@^0.75.0 @samva/better-auth
 ```
 
 Add `@react-email/render` only when your templates return React Email elements:

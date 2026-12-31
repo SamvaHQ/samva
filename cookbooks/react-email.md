@@ -197,8 +197,8 @@ Server Action, see the [Next.js cookbook](./nextjs.md).
 
 **Can I omit `from`?** Only rely on it when the
 [default or sole eligible sender](https://samva.dev/docs/channels/email/send-an-email#omit-from)
-is the right one for this key. An address on an organization's hosted domain can be
-used explicitly even when the organization has no default.
+is the right one for this key. If your Samva address is ready to send, you can
+pass it explicitly even when the organization has no default.
 
 **`render` returns a Promise.** It is async in v6. `await` it.
 Calling it without `await` yields a `Promise`, not a string.

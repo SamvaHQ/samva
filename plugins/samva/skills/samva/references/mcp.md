@@ -206,12 +206,12 @@ API key or installation token is refused with `403`, though the tools are still 
 for Samva's review of the organization stays `queued` with `waitReason: "onboarding-review"` and goes out once the review approves it, so do not resend it; read
 `email_check_readiness` and `email_review_get_status`.
 
-To send before the organization verifies a domain, call `email_check_readiness` for `hostedMailDomain`,
-create an address on it with `mailboxes_create`, wait until `mailboxes_get` reports its
-`sendingStatus` as `ready`, then pass that address as `from` to `messages_send_email`.
+To send without a domain, read `hostedAddresses` from `email_check_readiness` or
+`organization.hostedAddresses` from `whoami_get`. Reuse a `sendable` address. If the address
+is `available`, pass its exact `address` and a `name` to `mailboxes_create` for a shared mailbox.
+Wait for `mailboxes_get` to report `sendingStatus` as `ready`. Pass the address as `from` to
+`messages_send_email`. For more addresses, verify a domain and turn on receiving.
 
-`mailboxes_create` takes `address`, a full address on the hosted domain that `whoami_get` returns as
-`organization.hostedMailDomain`; `slug` only names the mailbox and does not supply the address.
 `mailbox_threads_list` returns thread ids. `mailbox_thread_get` returns the thread with a page of its
 messages, and each message's `id` is the `messageId` that `mailbox_reply`, `mailbox_forward`, and
 `mailbox_message_get` take; a thread id is not a message id. Inbound mail starts a thread in

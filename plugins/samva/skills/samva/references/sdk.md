@@ -229,18 +229,20 @@ import { createClient } from "samva";
 
 const samva = createClient({ apiKey: process.env.SAMVA_API_KEY! });
 
-// The address is a full address on the hosted domain whoami reports; a slug is not an address.
 const { organization } = await samva.whoami.get();
+const hosted = organization.hostedAddresses.find((entry) => entry.available);
+if (!hosted) throw new Error("Use an existing mailbox or verify your own domain.");
 const mailbox = await samva.mailboxes.create({
-  endpoint: { channel: "email", address: `support@${organization.hostedMailDomain}` },
+  endpoint: { channel: "email", address: hosted.address },
   name: "Support",
 });
 
-// A mailbox starts with one endpoint. Add, update, or remove others by the endpoint id.
+// Wait for sendingStatus "ready" before sending. For another address, use your own
+// verified domain with receiving enabled.
 await samva.mailboxes.createEndpoint({
   id: mailbox.id,
   channel: "email",
-  address: `billing@${organization.hostedMailDomain}`,
+  address: "billing@example.com",
 });
 
 // Follow `nextCursor` on the thread list and on each thread's messages.
