@@ -1,3 +1,13 @@
+## @samva/ai-sdk@0.6.2
+
+### Use the adapters with Samva 0.73, 0.74 or 0.75
+
+You can upgrade the SDK and an adapter separately. The adapter API is unchanged.
+
+SDK 0.75 replaces `organization.hostedMailDomain` and `organization.hostedMailDomainSendable`
+in the `whoami.get()` response with `organization.hostedAddresses`. The adapters read none of
+these. Check your own code for the old fields before you upgrade the SDK.
+
 ## @samva/ai-sdk@0.6.1
 
 ### Use the adapters with Samva 0.73 or 0.74
