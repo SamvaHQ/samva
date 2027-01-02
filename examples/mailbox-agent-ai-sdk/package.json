@@ -11,9 +11,9 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.102",
-    "@samva/ai-sdk": "^0.7.0",
+    "@samva/ai-sdk": "^0.6.3",
     "ai": "^7.0.170",
-    "samva": "^0.76.0"
+    "samva": "^0.73.0 || ^0.74.0 || ^0.75.0 || ^0.76.0"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",

@@ -2,7 +2,7 @@
 
 Provider-owned Samva community adapter for
 [Email SDK](https://email-sdk.dev). It targets `@opencoredev/email-sdk@^3.0.1`
-and `samva@^0.76.0`.
+and Samva SDK 0.73, 0.74, 0.75 or 0.76.
 
 This adapter is maintained by Samva as a community integration; it is not an
 official built-in Email SDK adapter.
@@ -10,7 +10,7 @@ official built-in Email SDK adapter.
 ## Install
 
 ```sh
-bun add @samva/email-sdk@^0.22.0 @opencoredev/email-sdk@^3.0.1 samva@^0.76.0
+bun add @samva/email-sdk@^0.21.3 @opencoredev/email-sdk@^3.0.1 samva@^0.76.0
 ```
 
 ## Register the adapter

@@ -1,6 +1,6 @@
 # AI SDK tools
 
-Install the adapter and its peers in your application with `npm install @samva/ai-sdk@^0.7.0 ai samva@^0.76.0`.
+Install the adapter and its peers in your application with `npm install @samva/ai-sdk@^0.6.3 ai samva@^0.76.0`.
 See the [package guide](./README.md) for configuration and verification. Keep the key
 on the server and restrict it to the intended mailbox. Never include credentials or
 raw customer messages in logs.

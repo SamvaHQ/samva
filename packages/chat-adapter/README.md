@@ -9,7 +9,7 @@ Receive email and WhatsApp messages in Chat SDK through signed Samva mailbox web
 ## Installation
 
 ```sh
-npm install @samva/chat-adapter@^0.7.0 chat samva@^0.76.0 @chat-adapter/state-memory
+npm install @samva/chat-adapter@^0.6.3 chat samva@^0.76.0 @chat-adapter/state-memory
 ```
 
 ## Usage
