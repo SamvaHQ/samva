@@ -148,7 +148,7 @@ In your sending application, install the SDK and CLI. The last command reads
 the signed-in organization's published catalog and generates a typed helper.
 
 ```sh
-bun add samva@^0.75.0
+bun add samva@^0.76.0
 bun add --dev @samva/cli@^0.65.0
 mkdir -p src
 bun run samva templates types --by slug --out src/samva-templates.ts

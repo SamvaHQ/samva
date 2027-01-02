@@ -7,7 +7,7 @@ Use Pages Router API routes for older apps.
 ## Setup
 
 ```sh
-bun add samva server-only
+bun add samva@^0.76.0 server-only
 ```
 
 Create a server-only client module. Never import this file from a Client

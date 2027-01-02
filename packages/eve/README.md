@@ -7,7 +7,7 @@
 Mount Samva's mailbox tools and customer-message instructions in an Eve agent. The extension can also mount a Chat SDK channel for signed email and WhatsApp webhooks.
 
 ```sh
-npm install @samva/eve eve ai chat samva @chat-adapter/state-memory
+npm install @samva/eve@^0.6.3 eve ai chat samva@^0.76.0 @chat-adapter/state-memory
 ```
 
 For the bundled channel, choose your project’s public HTTPS URL or reserve a

@@ -10,7 +10,7 @@ The tests mock the Samva API, so the whole flow runs without an account.
 ## Install
 
 ```sh
-bun add samva
+bun add samva@^0.76.0
 ```
 
 ## Enable receiving

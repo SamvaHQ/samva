@@ -8,7 +8,7 @@ runtimes such as Cloudflare Workers when you keep API keys on the server.
 ## Setup
 
 ```sh
-bun add samva zod
+bun add samva@^0.76.0 zod
 ```
 
 Add React Email when you want component templates:

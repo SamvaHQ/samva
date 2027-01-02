@@ -7,7 +7,7 @@ assumes an existing Next.js app with an Auth.js database adapter.
 ## Install
 
 ```sh
-bun add next-auth@beta samva
+bun add next-auth@beta samva@^0.76.0
 ```
 
 Add React Email only when you want component-based templates:

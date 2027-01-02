@@ -35,7 +35,7 @@ first. Add `samva` to your application and use a server-side key with `read` and
 access to the selected mailbox.
 
 ```sh
-npm install samva
+npm install samva@^0.76.0
 ```
 
 Set `SAMVA_API_KEY` and `SAMVA_MAILBOX_ID` in your server environment.
@@ -116,9 +116,9 @@ mailbox on a [paid plan](https://samva.dev/pricing).
 - `cookbooks/*.md` — documentation-first, copy-pasteable recipes.
 - `plugins/*` — coding-agent plugins and public documentation.
 
-The integrations support Samva SDK 0.73, 0.74 and 0.75 (`samva@^0.73.0 || ^0.74.0 || ^0.75.0`),
-so you can upgrade the SDK and an integration separately. Examples that install an integration
-use the same SDK range. The other examples use `samva@^0.75.0`.
+The integrations support Samva SDK 0.73, 0.74, 0.75 and 0.76. You can upgrade the SDK
+and an integration separately. Examples that install an integration use the same SDK range.
+The other SDK examples support 0.75 and 0.76.
 
 Each example declares the integration version it needs from npm so you can copy it out of this
 repository. Inside the repository, Bun uses the root `overrides` to link the five integrations

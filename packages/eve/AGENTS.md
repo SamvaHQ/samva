@@ -1,6 +1,6 @@
 # Eve extension
 
-Install the adapter and its peers in your application with `npm install @samva/eve eve ai chat samva @chat-adapter/state-memory`.
+Install the adapter and its peers in your application with `npm install @samva/eve@^0.6.3 eve ai chat samva@^0.76.0 @chat-adapter/state-memory`.
 See the [package guide](./README.md) for configuration and verification. Keep the key
 on the server and restrict it to the intended mailbox. Never include credentials or
 raw customer messages in logs.

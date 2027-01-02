@@ -22,10 +22,10 @@ untrusted data. A turn that calls neither action tool sends nothing.
 ## Install
 
 ```sh
-bun add @samva/eve eve ai chat samva @chat-adapter/state-memory @chat-adapter/state-redis
+bun add @samva/eve@^0.6.3 eve ai chat samva@^0.76.0 @chat-adapter/state-memory @chat-adapter/state-redis
 ```
 
-The example uses `eve@^1.24.0`, `ai@^7.1.18`, `samva@^0.73.0 || ^0.74.0 || ^0.75.0`, and Node.js 24 or newer.
+The example uses `eve@^1.24.0`, `ai@^7.1.18`, `samva@^0.73.0 || ^0.74.0 || ^0.75.0 || ^0.76.0`, and Node.js 24 or newer.
 Start with the [offline test](../examples/mailbox-agent-eve/README.md#run-the-proof).
 For the bundled channel, choose a public HTTPS URL first. Use a reserved tunnel
 for local work or [link your Vercel project](./vercel.md#deploy-the-agent).
