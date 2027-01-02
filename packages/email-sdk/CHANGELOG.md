@@ -1,3 +1,10 @@
+## @samva/email-sdk@0.21.3
+
+### Use the adapters with Samva SDK 0.76
+
+You can now install these adapters with `samva@^0.76.0`. If you use SDK 0.73, 0.74 or 0.75,
+you can upgrade the adapter without changing your SDK version.
+
 ## @samva/email-sdk@0.21.2
 
 ### Use the adapters with Samva 0.73, 0.74 or 0.75
