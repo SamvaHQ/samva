@@ -20,11 +20,11 @@ recipient. New outbound mail goes through `samva.mailboxes.send` from your own c
 ## Install
 
 ```sh
-bun add @samva/ai-sdk ai @ai-sdk/anthropic samva
+bun add @samva/ai-sdk@^0.7.0 ai @ai-sdk/anthropic samva@^0.76.0
 ```
 
 The example uses `ai@^7.0.170`, `@ai-sdk/anthropic@^4.0.102`, and
-`samva@^0.73.0 || ^0.74.0 || ^0.75.0`. Create a mailbox and a restricted key as shown in the
+`samva@^0.76.0`. Create a mailbox and a restricted key as shown in the
 [mailboxes cookbook](./mailboxes.md#create-a-mailbox-and-a-scoped-key), and give the agent only
 that key.
 

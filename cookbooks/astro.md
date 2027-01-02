@@ -17,7 +17,7 @@ The Cloudflare adapter proves the edge runtime path.
 Use `@astrojs/node` if you want the simplest Node server.
 
 ```sh
-bun add samva
+bun add samva@^0.76.0
 bunx astro add cloudflare
 ```
 

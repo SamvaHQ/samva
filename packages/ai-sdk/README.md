@@ -7,7 +7,7 @@
 Give an AI SDK agent tools to reply to incoming email and WhatsApp messages, leave a message for a person, and read or search threads in the same mailbox.
 
 ```sh
-npm install @samva/ai-sdk ai samva
+npm install @samva/ai-sdk@^0.7.0 ai samva@^0.76.0
 ```
 
 Set `SAMVA_API_KEY` to the scoped agent key. Pass the verified inbound event ID and message fields from your webhook or event stream to this handler. Supply a tool-capable AI SDK model.

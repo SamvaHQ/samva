@@ -18,15 +18,15 @@ The tests use fakes, so the whole flow runs without an account. Full reference:
 ## Install
 
 ```sh
-bun add samva
+bun add samva@^0.76.0
 ```
 
-These examples use `samva@^0.75.0`. Agent module helpers are part of the SDK at `samva/agent`
+These examples use `samva@^0.76.0`. Agent module helpers are part of the SDK at `samva/agent`
 and `samva/agent/test`, which need `effect` at runtime. To add an agent module to an existing
 project, install it too (`samva agents init` adds it for a new one):
 
 ```sh
-bun add samva effect
+bun add samva@^0.76.0 effect
 ```
 
 ## Create a mailbox and a scoped key

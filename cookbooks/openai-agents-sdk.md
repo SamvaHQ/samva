@@ -20,10 +20,10 @@ neither tool.
 ## Install
 
 ```sh
-bun add @openai/agents samva zod
+bun add @openai/agents samva@^0.76.0 zod
 ```
 
-The example uses `@openai/agents@^0.21.0` and `samva@^0.75.0`.
+The example uses `@openai/agents@^0.21.0` and `samva@^0.76.0`.
 
 ## The two tools
 

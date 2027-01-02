@@ -21,10 +21,10 @@ and the approval flow are in the [mailboxes cookbook](./mailboxes.md). Full refe
 ## Install
 
 ```sh
-bun add samva @anthropic-ai/claude-agent-sdk zod
+bun add samva@^0.76.0 @anthropic-ai/claude-agent-sdk zod
 ```
 
-The example uses `samva@^0.75.0` and `@anthropic-ai/claude-agent-sdk@^0.3.322`.
+The example uses `samva@^0.76.0` and `@anthropic-ai/claude-agent-sdk@^0.3.322`.
 
 ## The two tools
 

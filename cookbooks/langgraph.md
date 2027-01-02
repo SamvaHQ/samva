@@ -20,10 +20,10 @@ choose the recipient, channel, or thread.
 ## Install
 
 ```sh
-bun add samva langchain @langchain/core @langchain/anthropic zod
+bun add samva@^0.76.0 langchain @langchain/core @langchain/anthropic zod
 ```
 
-These examples use `samva@^0.75.0`, `langchain@^1.6.5`, `@langchain/core@^1.4.0`, and
+These examples use `samva@^0.76.0`, `langchain@^1.6.5`, `@langchain/core@^1.4.0`, and
 `@langchain/anthropic@^1.6.4`. `createAgent` comes from `langchain`; it replaces the older
 `createReactAgent` in `@langchain/langgraph/prebuilt`.
 

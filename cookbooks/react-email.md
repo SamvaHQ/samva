@@ -12,7 +12,7 @@ Neither locks you into the other.
 ## Setup
 
 ```sh
-bun add react-email react react-dom samva
+bun add react-email react react-dom samva@^0.76.0
 ```
 
 `react-email` is the canonical v6 package.

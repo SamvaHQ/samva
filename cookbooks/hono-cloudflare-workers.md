@@ -8,7 +8,7 @@ The Samva SDK uses `fetch`. The send path runs on `workerd` without SMTP,
 ## Setup
 
 ```sh
-bun add hono samva
+bun add hono samva@^0.76.0
 bun add -d wrangler @cloudflare/workers-types typescript
 ```
 

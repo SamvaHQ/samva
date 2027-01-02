@@ -6,7 +6,7 @@ Use form actions for in-app forms. Use `+server.ts` endpoints for JSON clients.
 ## Setup
 
 ```sh
-bun add samva
+bun add samva@^0.76.0
 ```
 
 Add React Email only when you want component templates:

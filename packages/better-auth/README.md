@@ -3,13 +3,13 @@
 `@samva/better-auth` wires Better Auth email callbacks to the Samva SDK. It
 covers email verification, password reset, change-email confirmation,
 delete-account confirmation, email OTP, two-factor OTP, magic links, and
-organization invitations. Requires `samva@^0.73.0 || ^0.74.0 || ^0.75.0`. New SDK minors need a
+organization invitations. Requires `samva@^0.76.0`. New SDK minors need a
 matching release of this package while Samva is 0.x.
 
 ## Install and configure
 
 ```sh
-bun add @samva/better-auth samva@^0.75.0 better-auth@^1.7.2
+bun add @samva/better-auth@^0.21.0 samva@^0.76.0 better-auth@^1.7.2
 ```
 
 Keep `SAMVA_API_KEY` on the server. Choose a default sender for the

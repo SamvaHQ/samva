@@ -11,7 +11,7 @@ library's callback instead. See the [Better Auth cookbook](./better-auth.md).
 ## Setup
 
 ```sh
-bun add samva server-only
+bun add samva@^0.76.0 server-only
 ```
 
 Start with a Next.js project that already has a generated Prisma client and an order model.
