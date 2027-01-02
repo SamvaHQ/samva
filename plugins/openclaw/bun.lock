@@ -5,7 +5,7 @@
     "": {
       "name": "@samva/openclaw",
       "dependencies": {
-        "samva": "0.75.0",
+        "samva": "0.76.0",
       },
       "devDependencies": {
         "@types/node": "^26.6.6",
@@ -296,7 +296,7 @@
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.2", "", {}, "sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA=="],
 
-    "@samva/webhooks": ["@samva/webhooks@0.75.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-yHmAhH2gVMCM4NigW6kXPXVJkqEFNFsi751imWiIyuVBXUmNv+Shi6gKmPKxDdH+FpOpMVJckAUMTTLd5aRv5A=="],
+    "@samva/webhooks": ["@samva/webhooks@0.76.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-IUG4bXTCm1e62wTL+m/7cB6Q1Bup7t1RyaIoJSok0B20iYhx6iBIneH2e9hPgpPEaFPTFRDHGC6FcRwGckZ1ng=="],
 
     "@sec-ant/readable-stream": ["@sec-ant/readable-stream@0.4.1", "", {}, "sha512-831qok9r2t8AlxLko40y2ebgSDhenenCatLVeW/uBtnHPyhHOvG0C7TvfgecV+wHzIm5KUICgzmVpWS+IMEAeg=="],
 
@@ -892,7 +892,7 @@
 
     "safer-buffer": ["safer-buffer@2.1.2", "", {}, "sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg=="],
 
-    "samva": ["samva@0.75.0", "", { "dependencies": { "@samva/webhooks": "0.75.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-rjaSwjvByjM50N+IQmwhNNDhuLJLgUhnX8ix16TEIySS40D7Lsx+ri81JqKowV0UHOFT0Y+ydcECpTH/jOMU8w=="],
+    "samva": ["samva@0.76.0", "", { "dependencies": { "@samva/webhooks": "0.76.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-r1Fb1nlw6Qw1KCECCJ5aOx7ulhuVTBQEQKd+reiKsnz38WhW3Puf8hC/RqrklzXKDJIP3wCNkiQFi6IiwF9jsA=="],
 
     "semver": ["semver@7.8.6", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw=="],
 
