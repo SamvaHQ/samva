@@ -1051,7 +1051,7 @@
 
     "@samva/vite": ["@samva/vite@0.28.0", "", { "dependencies": { "@samva/markup": "^0.28.0" }, "peerDependencies": { "vite": "^8.2.2" }, "bin": { "sml": "dist/sml.js" } }, "sha512-JgXoKFAE7nWyCdOL1mXTe2ht4RE33UNU3ajEHg5/qceFhtxHDDp9MEqV0qaZ0yhuck4HoR2AzDQVNvbOptfAPg=="],
 
-    "@samva/webhooks": ["@samva/webhooks@0.75.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-yHmAhH2gVMCM4NigW6kXPXVJkqEFNFsi751imWiIyuVBXUmNv+Shi6gKmPKxDdH+FpOpMVJckAUMTTLd5aRv5A=="],
+    "@samva/webhooks": ["@samva/webhooks@0.76.0", "", { "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-IUG4bXTCm1e62wTL+m/7cB6Q1Bup7t1RyaIoJSok0B20iYhx6iBIneH2e9hPgpPEaFPTFRDHGC6FcRwGckZ1ng=="],
 
     "@selderee/plugin-htmlparser2": ["@selderee/plugin-htmlparser2@0.12.0", "", { "dependencies": { "domelementtype": "~2.3.0", "domhandler": "~5.0.3" }, "peerDependencies": { "selderee": "~0.12.0" } }, "sha512-oELmoyA6ML9jDRMV3kgcMQFKxUfBU0yFVn6yTctVaLT5ygXnxH52I3TZEgV9EhXJC68/uFvE5Daj1/25c0Xa/A=="],
 
@@ -2093,7 +2093,7 @@
 
     "safer-buffer": ["safer-buffer@2.1.2", "", {}, "sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg=="],
 
-    "samva": ["samva@0.75.0", "", { "dependencies": { "@samva/webhooks": "0.75.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-rjaSwjvByjM50N+IQmwhNNDhuLJLgUhnX8ix16TEIySS40D7Lsx+ri81JqKowV0UHOFT0Y+ydcECpTH/jOMU8w=="],
+    "samva": ["samva@0.76.0", "", { "dependencies": { "@samva/webhooks": "0.76.0" }, "peerDependencies": { "effect": "^4.0.4" }, "optionalPeers": ["effect"] }, "sha512-r1Fb1nlw6Qw1KCECCJ5aOx7ulhuVTBQEQKd+reiKsnz38WhW3Puf8hC/RqrklzXKDJIP3wCNkiQFi6IiwF9jsA=="],
 
     "satteri": ["satteri@0.10.5", "", { "dependencies": { "@types/estree-jsx": "^1.0.5", "@types/hast": "^3.0.5", "@types/mdast": "^4.0.4", "@types/unist": "^3.0.3" }, "optionalDependencies": { "@bruits/satteri-darwin-arm64": "0.10.5", "@bruits/satteri-darwin-x64": "0.10.5", "@bruits/satteri-linux-arm64-gnu": "0.10.5", "@bruits/satteri-linux-arm64-musl": "0.10.5", "@bruits/satteri-linux-x64-gnu": "0.10.5", "@bruits/satteri-linux-x64-musl": "0.10.5", "@bruits/satteri-wasm32-wasi": "0.10.5", "@bruits/satteri-win32-arm64-msvc": "0.10.5", "@bruits/satteri-win32-x64-msvc": "0.10.5" } }, "sha512-Ao1LKpAEa9Wdg0otgbVKViZHEq9ebdXe4DMrp3s9vQAU0HNIuHnFEuMuOcm0ZIXyV0Yzxj91NvhLpvXZJO/5ZQ=="],
 
